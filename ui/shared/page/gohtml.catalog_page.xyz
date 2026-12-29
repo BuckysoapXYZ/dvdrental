@@ -1,0 +1,77 @@
+{{/* @page: CatalogPage */}}
+{{- /* CatalogPage (/dvd/catalog?film_id=&store_id=&inventory_id=): the merchandiser's desktop. Context: contract.Page;
+runtime context: the state and the CatalogPage values. Facts carry data-fact="<key>"; the focused film's copies
+data-copy="<id>" (data-out, data-retired) with Transfer and Retire, and an Add copy button per store. */ -}}
+{{- $focus := .Workflow.Transition (print .Name) "Focus" -}}
+{{- $store := .Workflow.Transition (print .Name) "Store" -}}
+{{- $admin := .Workflow.Transition (print .Name) "Admin" -}}
+{{- $add := .Workflow.Transition (print .Name) "AddCopy" -}}
+{{- $transfer := .Workflow.Transition (print .Name) "TransferCopy" -}}
+{{- $retire := .Workflow.Transition (print .Name) "RetireCopy" -}}
+{{ template "dvd_staff_style" . }}
+{{ template "dvd_chart_style" . }}
+{{ `<div class="container-fluid dvd-staff" data-catalog>
+<header class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h1 class="h3 mb-0 me-2"><i class="bi bi-collection" aria-hidden="true"></i> Catalogue</h1>
+  <form method="get" class="d-flex gap-2">
+    <label for="film" class="visually-hidden">Film number</label>
+    <input id="film" class="form-control" style="max-width:9rem" name="film_id" inputmode="numeric" placeholder="Film #" value="{{ if gt .FilmID 0 }}{{ .FilmID }}{{ end }}">
+    <input type="hidden" name="store_id" value="{{ .StoreID }}"><input type="hidden" name="inventory_id" value="0">
+    <button class="btn btn-outline-primary" type="submit">Open film</button>
+  </form>
+  <span class="ms-auto"></span>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $store.Href }}{{ `" onclick="` }}{{ $store.Navigate }}{{ `; return false;"><i class="bi bi-shop"></i> Store manager</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $admin.Href }}{{ `" onclick="` }}{{ $admin.Navigate }}{{ `; return false;"><i class="bi bi-gear"></i> Admin</a>
+</header>
+<section class="kpis d-flex flex-wrap gap-2 mb-3" aria-label="Catalogue figures">
+  {{- range .Facts }}<div class="kpi"><div class="v" data-fact="{{ .Key }}">{{ .Value }}</div><div class="l">{{ .Label }}</div></div>{{ end }}
+</section>
+
+{{- range .Focus }}
+<section class="card mb-3" aria-label="Film" data-focus="{{ $.FilmID }}"><div class="card-body">
+  <h2 class="h5">#{{ $.FilmID }} {{ .Title }} <small class="text-secondary">{{ .Category }} &middot; {{ .Rating }} &middot; {{ .Rentals }} rentals &middot; {{ .Revenue }}</small></h2>
+  <div class="d-flex flex-wrap gap-3 mb-2">
+    {{- range $.FocusDepth }}<div class="kpi" data-depth="{{ .StoreID }}"><div class="v">{{ .Copies }} copies</div><div class="l">store {{ .StoreID }}: {{ .Concurrent }} out on average, ratio {{ .Ratio }}{{ if gt .Ratio 0.8 }} <span class="st st-over">buy</span>{{ else if and (gt .Copies 0) (lt .Ratio 0.1) }} <span class="st st-out">rebalance or retire</span>{{ end }}</div></div>{{ end }}
+  </div>
+  <div class="d-flex flex-wrap gap-2 mb-2">
+    {{- range $.AddRows }}<button type="button" class="btn btn-sm btn-success" data-move="add" data-store="{{ .StoreID }}" onclick="` }}{{ $add.Navigate }}{{ `; return false;"><i class="bi bi-plus-lg"></i> Add a copy at store {{ .StoreID }}</button>{{ end }}
+  </div>
+  <table class="table table-sm align-middle collapse-sm"><thead><tr><th>Copy</th><th>Store</th><th>State</th><th></th></tr></thead><tbody>
+  {{- range $.FocusCopies }}
+  <tr data-copy="{{ .InventoryID }}" data-out="{{ .Out }}" data-retired="{{ .Retired }}"><td data-label="Copy">#{{ .InventoryID }}</td><td data-label="Store">{{ .Home }}</td>
+    <td data-label="State">{{ if .Retired }}<span class="st st-out">retired</span>{{ else if .Out }}<span class="st st-over">out</span>{{ else }}<span class="st st-shelf">on the shelf</span>{{ end }}</td>
+    <td class="text-end text-nowrap">{{ if not .Retired }}<button type="button" class="btn btn-sm btn-outline-primary" data-move="transfer" onclick="` }}{{ $transfer.Navigate }}{{ `; return false;"><i class="bi bi-arrow-left-right"></i> Transfer to store {{ .StoreID }}</button>
+      <button type="button" class="btn btn-sm btn-outline-danger" data-move="retire" onclick="` }}{{ $retire.Navigate }}{{ `; return false;"><i class="bi bi-archive"></i> Retire</button>{{ end }}</td></tr>
+  {{- end }}
+  </tbody></table>
+</div></section>
+{{- end }}
+
+<div class="row g-3 mb-3">
+  {{- range .Charts }}<div class="col-12 col-xl-6">` }}{{ template "dvd_chart" . }}{{ `</div>{{ end }}
+</div>
+
+<div class="row g-3">
+  <section class="col-lg-6" aria-label="Utilisation">
+    <h2 class="h5">Busiest titles per copy</h2>
+    <table class="table table-sm collapse-sm"><thead><tr><th>Film</th><th>Rentals</th><th>Copies</th><th>Per copy</th></tr></thead><tbody>
+    {{- range .UtilRows }}<tr data-util="{{ .FilmID }}"><td data-label="Film"><a href="{{ $.BaseUrl }}` }}{{ $focus.Href }}{{ `" onclick="` }}{{ $focus.Navigate }}{{ `; return false;">{{ .Title }}</a></td><td data-label="Rentals">{{ .Rentals }}</td><td data-label="Copies">{{ .Copies }}</td><td data-label="Per copy">{{ .PerCopy }}</td></tr>{{ end }}
+    </tbody></table>
+  </section>
+  <section class="col-lg-6" aria-label="Depth vs demand">
+    <h2 class="h5">Depth vs demand</h2>
+    <h3 class="h6">Buy: more than 0.8 of the copies out on average</h3>
+    <table class="table table-sm collapse-sm"><tbody>
+    {{- range .Buy }}<tr data-buy="{{ .FilmID }}"><td data-label="Film"><a href="{{ $.BaseUrl }}` }}{{ $focus.Href }}{{ `" onclick="` }}{{ $focus.Navigate }}{{ `; return false;">{{ .Title }}</a></td><td data-label="Store">store {{ .StoreID }}</td><td data-label="Copies">{{ .Copies }} copies</td><td data-label="Out">{{ .Concurrent }} out</td><td data-label="Ratio"><span class="st st-over">{{ .Ratio }}</span></td></tr>{{ else }}<tr><td class="text-secondary">No film is that short of copies.</td></tr>{{ end }}
+    </tbody></table>
+    <h3 class="h6">Rebalance or retire: under 0.1 out on average <small class="text-secondary">({{ len .Thin }} film-stores, the 20 quietest)</small></h3>
+    <table class="table table-sm collapse-sm"><tbody>
+    {{- range .Rebalance }}<tr data-thin="{{ .FilmID }}"><td data-label="Film"><a href="{{ $.BaseUrl }}` }}{{ $focus.Href }}{{ `" onclick="` }}{{ $focus.Navigate }}{{ `; return false;">{{ .Title }}</a></td><td data-label="Store">store {{ .StoreID }}</td><td data-label="Copies">{{ .Copies }} copies</td><td data-label="Ratio">{{ .Ratio }}</td></tr>{{ end }}
+    </tbody></table>
+  </section>
+  <section class="col-12" aria-label="Never stocked">
+    <h2 class="h5">Never stocked <small class="text-secondary" data-never-stocked="{{ len .Unstocked }}">{{ len .Unstocked }} titles</small></h2>
+    <div class="d-flex flex-wrap gap-1">{{ range .Unstocked }}<a class="st st-hold" data-unstocked="{{ .FilmID }}" href="{{ $.BaseUrl }}` }}{{ $focus.Href }}{{ `" onclick="` }}{{ $focus.Navigate }}{{ `; return false;">{{ .Title }}</a>{{ end }}</div>
+  </section>
+</div>
+</div>` }}

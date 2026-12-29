@@ -1,0 +1,89 @@
+{{/* @page: InsightsPage */}}
+{{- /* InsightsPage (/dvd/insights?from=&to=&store_id=): the analyst's desktop, 13 panels. Context: contract.Page;
+runtime context: the state (From, To, StoreID) and the InsightsPage values. Every chart is a layout record drawn by
+ui/shared/dvd/gohtml.charts.xyz. For tests/validate_dvdrental.py: data-kpi="<key>", category rows data-cat="<name>"
+data-total, store rows data-store="<id>" data-total, segment rows data-seg="<name>" data-size, cohort rows
+data-cohort="<month>" data-month0. */ -}}
+{{- $range := .Workflow.Transition (print .Name) "Range" -}}
+{{- $collect := .Workflow.Transition (print .Name) "Collect" -}}
+{{- $seg := .Workflow.Transition (print .Name) "Seg" -}}
+{{- $admin := .Workflow.Transition (print .Name) "Admin" -}}
+{{ template "dvd_staff_style" . }}
+{{ template "dvd_chart_style" . }}
+{{ `<div class="container-fluid dvd-staff" data-insights>
+<header class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h1 class="h3 mb-0 me-2"><i class="bi bi-graph-up" aria-hidden="true"></i> Insights</h1>
+  <span class="text-secondary" data-range>{{ .RangeText }}</span>
+  <span class="ms-auto"></span>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $admin.Href }}{{ `" onclick="` }}{{ $admin.Navigate }}{{ `; return false;"><i class="bi bi-gear"></i> Admin</a>
+</header>
+<nav class="d-flex flex-wrap gap-1 mb-1" aria-label="Range">
+  {{- range .Ranges }}<a class="btn btn-sm {{ if .Current }}btn-dark{{ else }}btn-outline-dark{{ end }}" href="{{ $.BaseUrl }}` }}{{ $range.Href }}{{ `" onclick="` }}{{ $range.Navigate }}{{ `; return false;">{{ .Label }}</a>{{ end }}
+</nav>
+<nav class="d-flex flex-wrap gap-1 mb-2 align-items-center" aria-label="Store">
+  {{- range .StoreChips }}<a class="btn btn-sm {{ if .Current }}btn-primary{{ else }}btn-outline-primary{{ end }}" href="{{ $.BaseUrl }}` }}{{ $range.Href }}{{ `" onclick="` }}{{ $range.Navigate }}{{ `; return false;">{{ .Label }}</a>{{ end }}
+  <form method="get" class="d-flex flex-wrap gap-1 ms-2 align-items-center">
+    <label class="small text-secondary" for="from">from</label><input id="from" type="date" class="form-control form-control-sm w-auto" name="from" value="{{ .From }}">
+    <label class="small text-secondary" for="to">to</label><input id="to" type="date" class="form-control form-control-sm w-auto" name="to" value="{{ .To }}">
+    <input type="hidden" name="store_id" value="{{ .StoreID }}"><button class="btn btn-sm btn-outline-secondary" type="submit">Apply</button>
+  </form>
+</nav>
+<section class="kpis d-flex flex-wrap gap-2 mb-3" aria-label="Key figures">
+  {{- range .Kpis }}<div class="kpi"><div class="v" data-kpi="{{ .Key }}">{{ .Value }}</div><div class="l">{{ .Label }}</div></div>{{ end }}
+</section>
+
+<h2 class="h5">1-2. Revenue over time and month over month</h2>
+<div class="row g-3 mb-3">{{ range .TimeCharts }}<div class="col-12 col-xl-6">` }}{{ template "dvd_chart" . }}{{ `</div>{{ end }}</div>
+
+<h2 class="h5">3-4. Categories and stores</h2>
+<div class="row g-3 mb-3">
+  {{- range .CatCharts }}<div class="col-12 col-xl-6">` }}{{ template "dvd_chart" . }}{{ `</div>{{ end }}
+  <div class="col-12 col-xl-6"><table class="table table-sm collapse-sm"><thead><tr><th>Category</th><th class="text-end">Revenue</th></tr></thead><tbody>
+    {{- range .CatRows }}<tr data-cat="{{ .Category }}" data-total="{{ .Total }}"><td data-label="Category">{{ .Category }}</td><td class="text-end" data-label="Revenue">{{ .Total }}</td></tr>{{ end }}
+  </tbody></table></div>
+  <div class="col-12 col-xl-6"><table class="table table-sm collapse-sm"><thead><tr><th>Store</th><th>Manager</th><th class="text-end">Revenue</th><th class="text-end">Rentals</th><th class="text-end">Customers</th><th class="text-end">Per rental</th></tr></thead><tbody>
+    {{- range .StoreRows }}<tr data-store="{{ .StoreID }}" data-total="{{ .Revenue }}"><td data-label="Store">{{ .StoreID }}</td><td data-label="Manager">{{ .Manager }}</td><td class="text-end" data-label="Revenue">{{ .Revenue }}</td><td class="text-end" data-label="Rentals">{{ .Rentals }}</td><td class="text-end" data-label="Customers">{{ .Customers }}</td><td class="text-end" data-label="Per rental">{{ .PerRental }}</td></tr>{{ end }}
+  </tbody></table></div>
+  <div class="col-12">{{ with index .Maps 0 }}` }}{{ template "dvd_map" . }}{{ `{{ end }}</div>
+</div>
+
+<h2 class="h5">5. Top lists</h2>
+<div class="row g-3 mb-3">{{ range .TopCharts }}<div class="col-12 col-xl-6">` }}{{ template "dvd_chart" . }}{{ `</div>{{ end }}</div>
+
+<h2 class="h5">6. Time of week</h2>
+<div class="mb-3">{{ with index .Maps 1 }}` }}{{ template "dvd_map" . }}{{ `{{ end }}</div>
+
+<h2 class="h5">7. Duration and lateness</h2>
+<div class="row g-3 mb-3">{{ range .DurCharts }}<div class="col-12 col-xl-6">` }}{{ template "dvd_chart" . }}{{ `</div>{{ end }}</div>
+
+<h2 class="h5">8. Receivables</h2>
+<div class="row g-3 mb-3">
+  {{- range .RecvCharts }}<div class="col-12 col-xl-4">` }}{{ template "dvd_chart" . }}{{ `</div>{{ end }}
+  <div class="col-12 col-xl-4"><table class="table table-sm collapse-sm"><thead><tr><th>Top debtors</th><th class="text-end">Owes</th><th></th></tr></thead><tbody>
+    {{- range .Debtors }}<tr data-debtor="{{ .CustomerID }}"><td data-label="Customer">{{ .Name }}</td><td class="text-end" data-label="Owes">{{ .Owes }}</td><td><a class="btn btn-sm btn-outline-primary" href="{{ $.BaseUrl }}` }}{{ $collect.Href }}{{ `" onclick="` }}{{ $collect.Navigate }}{{ `; return false;">Collect</a></td></tr>{{ end }}
+  </tbody></table></div>
+</div>
+
+<h2 class="h5">9. Cohorts</h2>
+<div class="row g-3 mb-3">
+  <div class="col-12 col-xl-8">{{ with index .Maps 2 }}` }}{{ template "dvd_map" . }}{{ `{{ end }}</div>
+  <div class="col-12 col-xl-4"><table class="table table-sm collapse-sm"><thead><tr><th>First month</th><th class="text-end">Customers</th><th class="text-end">Month 0</th></tr></thead><tbody>
+    {{- range .CohortRows }}<tr data-cohort="{{ .Month }}" data-size="{{ .Size }}" data-month0="{{ .Month0 }}"><td data-label="Month">{{ .Month }}</td><td class="text-end" data-label="Customers">{{ .Size }}</td><td class="text-end" data-label="Month 0">{{ .Month0 }}</td></tr>{{ end }}
+  </tbody></table></div>
+</div>
+
+<h2 class="h5">10-11. RFM segments and churn</h2>
+<div class="row g-3 mb-3">
+  {{- range .SegCharts }}<div class="col-12 col-xl-4">` }}{{ template "dvd_chart" . }}{{ `</div>{{ end }}
+  <div class="col-12"><table class="table table-sm collapse-sm"><thead><tr><th>Segment</th><th class="text-end">Customers</th><th class="text-end">Lifetime revenue</th><th></th></tr></thead><tbody>
+    {{- range .SegRows }}<tr data-seg="{{ .Segment }}" data-size="{{ .Size }}"><td data-label="Segment">{{ .Segment }}</td><td class="text-end" data-label="Customers">{{ .Size }}</td><td class="text-end" data-label="Revenue">{{ .Revenue }}</td><td><a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $seg.Href }}{{ `" onclick="` }}{{ $seg.Navigate }}{{ `; return false;">Customers</a></td></tr>{{ end }}
+  </tbody></table>
+  <p class="small text-secondary">Recency, frequency and monetary quintiles (rank_avg) over every customer with a rental. Champions: recent and frequent; New: recent, not yet frequent; Loyal: frequent, less recent; At risk: middling; Hibernating: neither.</p></div>
+</div>
+
+<h2 class="h5">12-13. Correlations and co-rentals</h2>
+<div class="row g-3 mb-3">
+  <div class="col-12 col-xl-6">{{ with index .Maps 3 }}` }}{{ template "dvd_map" . }}{{ `{{ end }}</div>
+  {{- range .AlsoCharts }}<div class="col-12 col-xl-6">` }}{{ template "dvd_chart" . }}{{ `</div>{{ end }}
+</div>
+</div>` }}

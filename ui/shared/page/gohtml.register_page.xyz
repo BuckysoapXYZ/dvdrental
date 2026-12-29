@@ -1,0 +1,27 @@
+{{/* @page: RegisterPage */}}
+{{- /* RegisterPage (/dvd/register?store_id=): step 1 of registering a customer, the address. One form: the page posts
+its [data-field] inputs (address, district, city_id, postal_code, phone). Saved addresses without a customer are
+listed with Continue, step 2. Context: contract.Page; runtime context: the state and the RegisterPage values. */ -}}
+{{- $create := .Workflow.Transition (print .Name) "CreateAddress" -}}
+{{- $continue := .Workflow.Transition (print .Name) "Continue" -}}
+{{- $customers := .Workflow.Transition (print .Name) "Customers" -}}
+{{ template "dvd_staff_style" . }}
+{{ `<div class="container-fluid dvd-staff" data-register="{{ .StoreID }}">
+<header class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $customers.Href }}{{ `" onclick="` }}{{ $customers.Navigate }}{{ `; return false;"><i class="bi bi-arrow-left"></i> Customers</a>
+  <h1 class="h3 mb-0">Register a customer <small class="text-secondary h6">step 1 of 2: the address &middot; store {{ .StoreID }}</small></h1>
+</header>
+<section class="card mb-3" style="max-width:40rem"><div class="card-body d-grid gap-2">
+  <label class="form-label mb-0" for="ra">Street address</label><input id="ra" class="form-control" data-field="address" autocomplete="street-address">
+  <label class="form-label mb-0" for="rd">District</label><input id="rd" class="form-control" data-field="district">
+  <label class="form-label mb-0" for="rc">City</label>
+  <select id="rc" class="form-select" data-field="city_id"><option value="0">Pick a city</option>{{ range .Cities }}<option value="{{ .CityID }}">{{ .Label }}</option>{{ end }}</select>
+  <label class="form-label mb-0" for="rp">Postal code</label><input id="rp" class="form-control" data-field="postal_code" autocomplete="postal-code">
+  <label class="form-label mb-0" for="rt">Phone</label><input id="rt" class="form-control" data-field="phone" inputmode="tel" autocomplete="tel">
+  <button type="button" class="btn btn-primary mt-2" data-move="register_address" onclick="` }}{{ $create.Navigate }}{{ `; return false;"><i class="bi bi-house-add"></i> Save the address</button>
+</div></section>
+<h2 class="h5">Addresses waiting for a customer</h2>
+<table class="table table-sm collapse-sm"><tbody>
+{{- range .Fresh }}<tr data-fresh="{{ .AddressID }}"><td data-label="Address">{{ .Line }}, {{ .City }}</td><td data-label="Phone">{{ .Phone }}</td><td><a class="btn btn-sm btn-success" href="{{ $.BaseUrl }}` }}{{ $continue.Href }}{{ `" onclick="` }}{{ $continue.Navigate }}{{ `; return false;">Continue <i class="bi bi-arrow-right"></i></a></td></tr>{{ else }}<tr><td class="text-secondary">None: save an address above.</td></tr>{{ end }}
+</tbody></table>
+</div>` }}

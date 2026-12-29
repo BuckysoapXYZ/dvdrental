@@ -1,0 +1,27 @@
+{{/* @page: RegisterCustomerPage */}}
+{{- /* RegisterCustomerPage (/dvd/register/{store_id}/address/{address_id}): step 2, the customer at the address saved in
+step 1. One form: first_name, last_name and email. Once registered, the page links to the new customer. Context:
+contract.Page; runtime context: the state (StoreID, AddressID) and the RegisterCustomerPage values. */ -}}
+{{- $create := .Workflow.Transition (print .Name) "CreateCustomer" -}}
+{{- $open := .Workflow.Transition (print .Name) "Open" -}}
+{{- $back := .Workflow.Transition (print .Name) "Back" -}}
+{{ template "dvd_staff_style" . }}
+{{ `<div class="container-fluid dvd-staff" data-register-address="{{ .AddressID }}">
+<header class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $back.Href }}{{ `" onclick="` }}{{ $back.Navigate }}{{ `; return false;"><i class="bi bi-arrow-left"></i> Step 1</a>
+  <h1 class="h3 mb-0">Register a customer <small class="text-secondary h6">step 2 of 2 &middot; store {{ .StoreID }}</small></h1>
+</header>
+{{- range .Addr }}<p class="mb-2"><i class="bi bi-house"></i> {{ .Line }}, {{ .City }} &middot; {{ .Phone }}</p>{{ end }}
+{{- if .Registered }}
+<div class="alert alert-success">
+  {{- range .Registered }}Registered: <a class="alert-link" data-registered="{{ .CustomerID }}" href="{{ $.BaseUrl }}` }}{{ $open.Href }}{{ `" onclick="` }}{{ $open.Navigate }}{{ `; return false;">{{ .Name }}</a>{{ end }}
+</div>
+{{- else }}
+<section class="card" style="max-width:40rem"><div class="card-body d-grid gap-2">
+  <label class="form-label mb-0" for="rf">First name</label><input id="rf" class="form-control" data-field="first_name" autocomplete="given-name">
+  <label class="form-label mb-0" for="rl">Last name</label><input id="rl" class="form-control" data-field="last_name" autocomplete="family-name">
+  <label class="form-label mb-0" for="re">Email</label><input id="re" class="form-control" type="email" data-field="email" autocomplete="email">
+  <button type="button" class="btn btn-primary mt-2" data-move="register" onclick="` }}{{ $create.Navigate }}{{ `; return false;"><i class="bi bi-person-plus"></i> Register</button>
+</div></section>
+{{- end }}
+</div>` }}

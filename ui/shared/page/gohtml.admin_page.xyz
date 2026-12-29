@@ -1,0 +1,45 @@
+{{/* @page: AdminPage */}}
+{{- /* Override of gohtml.page.xyz for AdminPage (/dvd/admin), record maintenance. Context: contract.Page; runtime
+context: the AdminPage values (contract/workflow.go). The facts are computed by the Workflow rules from the data;
+this file only draws them. Each fact carries data-fact="<key>" and each leaderboard row data-board="<name>", so
+tests/validate_dvdrental.py can read them. Links are the page's own moves. */ -}}
+{{ template "dvd_staff_style" . }}
+{{ `<div class="container-fluid mt-3 dvd-admin dvd-staff">
+<div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
+  <h3 class="mb-0 me-2">Admin</h3>
+  <span class="text-secondary">record maintenance &middot; facts computed from the data</span>
+</div>
+<nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Records">` }}
+{{- range .Transitions }}
+{{ `  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ .Href }}{{ `" onclick="` }}{{ .Navigate }}{{ `; return false;"><i class="bi bi-` }}{{ .Icon }}{{ `" aria-hidden="true"></i> ` }}{{ .Label }}{{ `</a>` }}
+{{- end }}
+{{ `</nav>
+
+<section class="row g-2 mb-3" aria-label="Facts">
+  {{- range .Facts }}
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card h-100"><div class="card-body py-2">
+      <div class="small text-secondary">{{ .Label }}</div>
+      <div class="fs-5 fw-semibold" data-fact="{{ .Key }}">{{ .Value }}</div>
+    </div></div>
+  </div>
+  {{- end }}
+</section>
+
+<section class="row g-3" aria-label="Leaderboards">
+  {{- range .Boards }}
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="card h-100"><div class="card-body">
+      <h6 class="card-title">{{ .Title }}</h6>
+      <table class="table table-sm mb-0"><tbody>
+        {{- $board := .Name }}
+        {{- range .Rows }}
+        <tr data-board="{{ $board }}"><td>{{ .Label }}</td><td class="text-end">{{ .Value }}</td></tr>
+        {{- end }}
+      </tbody></table>
+    </div></div>
+  </div>
+  {{- end }}
+</section>
+<p class="small text-secondary mt-3">Revenue counts on the day of the rental a payment is for. The store clock is today's date: the history ends on 2026-12-08.</p>
+</div>` }}

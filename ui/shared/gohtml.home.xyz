@@ -1,0 +1,25 @@
+<div class="container mt-5">
+    <div class="p-5 mb-4 bg-light rounded-3 border">
+        <div class="container-fluid py-5">
+            <h1 class="display-5 fw-bold">Welcome to {{ if eq (.Module | last) "meta" }}Meta{{ else }}{{ Project }}{{ end }}</h1>
+            {{- with $.Workflow }}{{ with .Root }}
+            <p class="col-md-8 fs-4">Sakila+, a DVD rental company built from the classic dvdrental database: a customer app, the counter, the store, the catalogue, insights and the exec view.</p>
+            <a href="{{ "{{" }} $.BaseUrl {{ "}}" }}{{ .Route }}" class="btn btn-danger btn-lg me-2" data-launch onclick="event.preventDefault(); window.navigateTo('{{ .Route }}')">Open Sakila+</a>
+            {{- end }}{{ else }}
+            <p class="col-md-8 fs-4">This is the default generated home page. To customize it, create an <code>ana.home.gohtml</code> file in your UI directory.</p>
+            {{- end }}
+            <hr class="my-4">
+            <p>You are currently in the <strong>{{ .Module }}</strong> module.</p>
+            {{- /* Get Started is HomePage's move (contract/workflow.go). The meta domain expands this template too;
+                   it has no page graph, so it moves to the first relevant type's own list page. */ -}}
+            {{- $start := "" -}}
+            {{- with $.Workflow }}{{ $start = .Transition "HomePage" "GetStarted" }}{{ end -}}
+            {{- if not $start }}{{ range .ComplexTypes }}{{ if and (not $start) .IsRelevant }}{{ $start = .Moves.List }}{{ end }}{{ end }}{{ end -}}
+            {{- with $start }}
+            <a href="{{ "{{" }} $.BaseUrl {{ "}}" }}{{ .Href }}" class="btn btn-primary btn-lg" type="button" onclick="event.preventDefault(); {{ .Navigate }}">Get Started</a>
+            {{- else }}
+            <p class="text-muted">No entities found.</p>
+            {{- end }}
+        </div>
+    </div>
+</div>

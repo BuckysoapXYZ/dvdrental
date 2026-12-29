@@ -1,0 +1,83 @@
+{{/* @page: FilmPage */}}
+{{- /* FilmPage (/dvd/film/{film_id}?customer_id=): synopsis, cast, availability per store, reviews, more like this,
+and the customer's moves (watchlist, hold, review). Context: contract.Page; runtime context: the state (FilmID,
+CustomerID) and the FilmPage values. The page posts every #content [data-field]: watchlist_id (Unwatch), store_id
+(PlaceHold), stars and body (Review); each move reads only its own. A refused move shows the server's message. */ -}}
+{{- $actor := .Workflow.Transition (print .Name) "Actor" -}}
+{{- $watch := .Workflow.Transition (print .Name) "Watch" -}}
+{{- $unwatch := .Workflow.Transition (print .Name) "Unwatch" -}}
+{{- $hold := .Workflow.Transition (print .Name) "PlaceHold" -}}
+{{- $review := .Workflow.Transition (print .Name) "Review" -}}
+{{ template "dvd_style" . }}
+{{ `<div class="dvd-app" data-film-page="{{ .FilmID }}">` }}
+{{ template "dvd_tabs" . }}
+{{ `<main id="main">
+  {{- with .Poster }}
+  <section class="dvd-hero" style="--h1:{{ .Hue }};--h2:{{ .Hue2 }}" aria-label="{{ .Title }}">
+    <h1>{{ .Title }}</h1>
+    <div class="d-flex gap-2 flex-wrap mb-2"><span class="chip">{{ .Rating }}</span><span class="chip">{{ .Length }} min</span><span class="chip">{{ .Category }}</span>
+      <span class="chip">{{ $.Info.Year }}</span><span class="chip">{{ $.Info.Rate }} for {{ $.Info.Days }} days</span><span class="chip"><span class="stars" aria-hidden="true">&#9733;</span>&nbsp;<span data-rating>{{ $.Rating }}</span></span></div>
+    <p>{{ $.Info.Description }}</p>
+    <div class="chips mb-3" aria-label="Special features">{{ range $.Info.Features }}<span class="chip" data-feature>{{ . }}</span>{{ end }}</div>
+    <div class="d-flex gap-2 flex-wrap">
+      <input type="hidden" data-field="watchlist_id" value="{{ $.WatchlistID }}">
+      <input type="hidden" data-field="store_id" value="{{ $.Store }}">
+      {{- if $.OnList }}
+      <button type="button" class="dvd-btn ghost" data-move="unwatch" onclick="` }}{{ $unwatch.Navigate }}{{ `; return false;"><i class="bi bi-check-lg"></i> On my list</button>
+      {{- else }}
+      <button type="button" class="dvd-btn primary" data-move="watch" onclick="` }}{{ $watch.Navigate }}{{ `; return false;"><i class="bi bi-plus-lg"></i> My list</button>
+      {{- end }}
+      {{- if $.CanHold }}
+      <button type="button" class="dvd-btn red" data-move="hold" onclick="` }}{{ $hold.Navigate }}{{ `; return false;"><i class="bi bi-hourglass-split"></i> Place a hold at store {{ $.Store }}</button>
+      {{- end }}
+    </div>
+  </section>
+  {{- end }}
+
+  <section class="panel" aria-label="Availability">
+    <h2 class="h5">Availability</h2>
+    <table class="dvd-table"><tbody>
+      {{- range .Availability }}
+      <tr data-avail="{{ .StoreID }}" data-on-shelf="{{ .OnShelf }}" data-copies="{{ .Copies }}"><th>Store {{ .StoreID }}{{ if .Mine }} (yours){{ end }}</th>
+        <td>{{ if gt .Copies 0 }}<span class="{{ if gt .OnShelf 0 }}tag-ok{{ else }}tag-over{{ end }}">{{ .OnShelf }} of {{ .Copies }} copies on the shelf</span>{{ else }}not stocked{{ end }}</td>
+        <td>{{ if .NextDue }}next back {{ .NextDue }}{{ end }}</td></tr>
+      {{- end }}
+    </tbody></table>
+  </section>
+
+  <section class="panel" aria-label="Cast">
+    <h2 class="h5">Cast</h2>
+    <div class="chips">{{ range .Cast }}<a class="chip" data-actor="{{ .ActorID }}" href="{{ $.BaseUrl }}` }}{{ $actor.Href }}{{ `" onclick="` }}{{ $actor.Navigate }}{{ `; return false;">{{ .Name }}</a>{{ end }}</div>
+  </section>
+
+  <section class="panel" aria-label="Reviews">
+    <h2 class="h5">Reviews <small class="text-secondary">{{ len .MyReviews }}</small></h2>
+    {{- if and .Rented (not .Reviewed) }}
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3" data-review-form>
+      <label for="stars">Your rating</label>
+      <select id="stars" class="dvd-field" data-field="stars" data-type="int"><option value="5">&#9733;&#9733;&#9733;&#9733;&#9733;</option><option value="4">&#9733;&#9733;&#9733;&#9733;</option><option value="3">&#9733;&#9733;&#9733;</option><option value="2">&#9733;&#9733;</option><option value="1">&#9733;</option></select>
+      <input class="dvd-field flex-grow-1" data-field="body" placeholder="What did you think?" aria-label="Review">
+      <button type="button" class="dvd-btn red" data-move="review" onclick="` }}{{ $review.Navigate }}{{ `; return false;">Post review</button>
+    </div>
+    {{- else if not .Rented }}
+    <p class="dvd-note px-0">Rent this film to review it.</p>
+    {{- end }}
+    {{- range .Reviews }}
+    <div class="mb-2"><span class="stars" aria-label="{{ .Stars }} stars">{{ if ge .Stars 1 }}&#9733;{{ end }}{{ if ge .Stars 2 }}&#9733;{{ end }}{{ if ge .Stars 3 }}&#9733;{{ end }}{{ if ge .Stars 4 }}&#9733;{{ end }}{{ if ge .Stars 5 }}&#9733;{{ end }}</span>
+      <strong>{{ .Name }}</strong> <small class="text-secondary">{{ .When }}</small><div>{{ .Body }}</div></div>
+    {{- else }}
+    <p class="dvd-note px-0">No reviews yet.</p>
+    {{- end }}
+  </section>
+
+  {{- if .MoreLike }}
+  <section class="shelf" aria-label="More like this">
+    <h2>More like this</h2>
+    <div class="row-scroll" data-shelf="more">
+      {{- range .MoreLike }}` }}{{ template "dvd_card" . }}{{ `{{- end }}
+    </div>
+  </section>
+  {{- end }}
+</main>
+</div>` }}
+{{ template "dvd_keys" . }}

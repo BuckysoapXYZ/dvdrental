@@ -1,0 +1,104 @@
+{{/* @page: CounterCustomerPage */}}
+{{- /* CounterCustomerPage (/dvd/counter/{store_id}/customer/{customer_id}?q=&inventory_id=&rental_id=): the clerk's one
+screen. Context: contract.Page; runtime context: the state and the CounterCustomerPage values. One form: the page posts
+every #content [data-field] (staff_id, amount, reason) and each move reads what it needs; a row's buttons bind that
+row's RentalID or InventoryID, and Take payment, Waive and Charge lost fill amount with the row's figure when it is
+empty. A refused move shows the server's message. Rows carry data-rental="<id>", copies data-copy="<id>". */ -}}
+{{- $counter := .Workflow.Transition (print .Name) "Counter" -}}
+{{- $store := .Workflow.Transition (print .Name) "Store" -}}
+{{- $checkout := .Workflow.Transition (print .Name) "CheckOut" -}}
+{{- $return := .Workflow.Transition (print .Name) "Return" -}}
+{{- $pay := .Workflow.Transition (print .Name) "TakePayment" -}}
+{{- $lost := .Workflow.Transition (print .Name) "ChargeLost" -}}
+{{- $waive := .Workflow.Transition (print .Name) "WaiveFee" -}}
+{{ template "dvd_staff_style" . }}
+{{ `<div class="container-fluid dvd-staff" data-counter="{{ .StoreID }}" data-customer="{{ .CustomerID }}">
+<header class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  {{- with .Back }}<a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $counter.Href }}{{ `" onclick="` }}{{ $counter.Navigate }}{{ `; return false;"><i class="bi bi-arrow-left"></i> Counter, store {{ .StoreID }}</a>{{ end }}
+  <h1 class="h3 mb-0">{{ .Me.Name }}</h1>
+  {{- if not .Me.Active }}<span class="st st-over">inactive</span>{{ end }}
+  <span class="ms-auto"></span>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $store.Href }}{{ `" onclick="` }}{{ $store.Navigate }}{{ `; return false;"><i class="bi bi-shop"></i> Store manager</a>
+</header>
+<section class="kpis d-flex flex-wrap gap-2 mb-3" aria-label="Customer">
+  <div class="kpi"><div class="v" data-balance="{{ .Owes }}">{{ .OwesText }}</div><div class="l">Balance (limit {{ .Limit }})</div></div>
+  <div class="kpi"><div class="v" data-open="{{ .Me.Open }}">{{ .Me.Open }} / {{ .OpenLimit }}</div><div class="l">Out now / allowed</div></div>
+  <div class="kpi"><div class="v">{{ .Me.Late }}</div><div class="l">Overdue</div></div>
+  <div class="kpi"><div class="v small">{{ .Me.Email }}</div><div class="l">{{ .Me.Phone }} &middot; home store {{ .Me.Home }}</div></div>
+</section>
+
+<section class="card mb-3" aria-label="Clerk and amount"><div class="card-body d-flex flex-wrap gap-2 align-items-end">
+  <div><label class="form-label small mb-0" for="staff">Clerk</label>
+    <select id="staff" class="form-select" data-field="staff_id">{{ range .Clerks }}<option value="{{ .StaffID }}">{{ .Name }}</option>{{ end }}</select></div>
+  <div><label class="form-label small mb-0" for="amount">Amount</label>
+    <input id="amount" class="form-control" data-field="amount" inputmode="decimal" placeholder="0.00" style="max-width:8rem"></div>
+  <div class="flex-grow-1"><label class="form-label small mb-0" for="reason">Reason (waivers)</label>
+    <input id="reason" class="form-control" data-field="reason" placeholder="e.g. returned in the drop box on time"></div>
+</div></section>
+
+{{- range .Receipt }}
+<section class="receipt mb-3" aria-label="Receipt" data-receipt="{{ .RentalID }}">
+  <div class="d-flex justify-content-between"><strong>Sakila+ store {{ .CopyStore }}</strong><span>#{{ .RentalID }}</span></div>
+  <div>{{ $.Me.Name }}</div>
+  <hr class="my-1">
+  <div>{{ .Title }} <small>(copy {{ .Copy }})</small></div>
+  <div>Rented {{ .Rented }} &middot; due {{ .Due }}{{ if not .Open }} &middot; returned{{ end }}</div>
+  <div>Rent {{ .Rate }} &middot; late fees {{ .Late }} &middot; adjustments {{ .Adjusted }}</div>
+  {{- range .Payments }}<div>Paid {{ .Amount }} on {{ .When }}</div>{{ end }}
+  <div><strong>Paid in total {{ .Paid }}</strong> &middot; clerk {{ .Clerk }}</div>
+  <div class="no-print mt-2 d-flex gap-2">
+    <button type="button" class="btn btn-sm btn-outline-dark" onclick="window.print()"><i class="bi bi-printer"></i> Print receipt</button>
+    <button type="button" class="btn btn-sm btn-success" data-move="pay" onclick="var a=document.getElementById('amount'); if(!a.value){a.value='{{ .Rate }}'.replace('$','')}; ` }}{{ $pay.Navigate }}{{ `; return false;"><i class="bi bi-cash-coin"></i> Take payment</button>
+  </div>
+</section>
+{{- end }}
+
+<section class="mb-3" aria-label="Rentals">
+  <h2 class="h5">Rentals <small class="text-secondary">open first, then the last 12</small></h2>
+  <table class="table table-sm align-middle collapse-sm">
+    <thead><tr><th>Film</th><th>Rented</th><th>Due</th><th>State</th><th>Late fee</th><th>Paid</th><th>Owed</th><th></th></tr></thead>
+    <tbody>
+    {{- range .Rows }}
+    <tr data-rental="{{ .RentalID }}" data-owed="{{ .Owed }}">
+      <td data-label="Film">{{ .Title }} <small class="text-secondary">store {{ .CopyStore }}</small></td>
+      <td data-label="Rented">{{ .Rented }}</td>
+      <td data-label="Due">{{ .Due }}</td>
+      <td data-label="State">{{ if .Lost }}<span class="st st-lost">lost</span>{{ else if .Overdue }}<span class="st st-over">overdue</span>{{ else if .Open }}<span class="st st-out">out</span>{{ else }}<span class="st st-shelf">returned</span>{{ end }}</td>
+      <td data-label="Late fee">{{ .LateText }}</td>
+      <td data-label="Paid">{{ .Paid }}</td>
+      <td data-label="Owed">{{ .OwedText }}</td>
+      <td class="text-end text-nowrap">
+        {{- if and .Open .Here }}<button type="button" class="btn btn-sm btn-primary" data-move="return" onclick="` }}{{ $return.Navigate }}{{ `; return false;"><i class="bi bi-box-arrow-in-left"></i> Return</button>{{ end }}
+        {{- if gt .Owed 0.0 }} <button type="button" class="btn btn-sm btn-success" data-move="pay" onclick="var a=document.getElementById('amount'); if(!a.value){a.value='{{ .Owed }}'}; ` }}{{ $pay.Navigate }}{{ `; return false;">Take payment</button>{{ end }}
+        {{- if gt .Late 0.0 }} <button type="button" class="btn btn-sm btn-outline-secondary" data-move="waive" onclick="var a=document.getElementById('amount'); if(!a.value){a.value='{{ .Late }}'}; ` }}{{ $waive.Navigate }}{{ `; return false;">Waive</button>{{ end }}
+        {{- if and .Lost (not .Charged) }} <button type="button" class="btn btn-sm btn-danger" data-move="lost" onclick="document.getElementById('amount').value='{{ .Replacement }}'; ` }}{{ $lost.Navigate }}{{ `; return false;">Charge lost {{ .LostText }}</button>{{ end }}
+      </td>
+    </tr>
+    {{- else }}
+    <tr><td class="text-secondary">No rentals yet.</td></tr>
+    {{- end }}
+    </tbody>
+  </table>
+</section>
+
+<section class="mb-3" aria-label="Check out a film">
+  <h2 class="h5">Check out a film</h2>
+  <form method="get" class="d-flex flex-wrap gap-2 mb-2" role="search">
+    <label for="fq" class="visually-hidden">Film title</label>
+    <input id="fq" class="form-control" style="max-width:24rem" name="q" value="{{ .Q }}" placeholder="Part of a title">
+    <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> Find copies</button>
+  </form>
+  {{- if .Q }}
+  {{- range .Picker }}
+  <div class="border rounded p-2 mb-2" data-pick="{{ .FilmID }}">
+    <strong>{{ .Title }}</strong> <small class="text-secondary">{{ .Rating }} &middot; {{ .Rate }}</small>
+    <div class="d-flex flex-wrap gap-2 mt-1">
+      {{- range .Copies }}<button type="button" class="btn btn-sm btn-outline-success" data-copy="{{ .InventoryID }}" onclick="` }}{{ $checkout.Navigate }}{{ `; return false;"><i class="bi bi-box-arrow-right"></i> Check out copy {{ .InventoryID }}</button>{{ else }}<span class="st st-out">every copy at store {{ $.StoreID }} is out</span>{{ end }}
+    </div>
+  </div>
+  {{- else }}
+  <p class="text-secondary">No title matches &ldquo;{{ .Q }}&rdquo;.</p>
+  {{- end }}
+  {{- end }}
+</section>
+</div>` }}

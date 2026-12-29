@@ -1,0 +1,41 @@
+{{/* @page: HomePage */}}
+{{- /* HomePage (/dvd): the launcher (docs/PROMPT.md, Section 6.9). Two doors, "I'm a customer" (the demo profiles) and
+"I work here" (the role grid), over a few live facts. Context: contract.Page; runtime context: the HomePage values.
+Every link is one of HomePage's moves. */ -}}
+{{- $customer := .Workflow.Transition (print .Name) "Customer" -}}
+{{ template "dvd_staff_style" . }}
+{{ `<div class="container dvd-staff dvd-home" data-home>
+<style>
+  .dvd-home .door { display: flex; flex-direction: column; justify-content: flex-end; min-height: 14rem; border-radius: 1rem; padding: 1.5rem;
+    text-decoration: none; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+  .dvd-home .door:focus-visible { outline: 4px solid #0d6efd; outline-offset: 3px; }
+  .dvd-home .door.customer { background: linear-gradient(135deg, #0b0b0f, #e50914); }
+  .dvd-home .door.staff { background: linear-gradient(135deg, #0d3b66, #1f7a8c); }
+  .dvd-home .door h2 { font-weight: 800; }
+  .dvd-home .role { display: flex; gap: .75rem; align-items: center; border: 1px solid #e5e5e5; border-radius: .75rem; padding: 1rem; min-height: 44px;
+    text-decoration: none; color: inherit; }
+  .dvd-home .role:hover, .dvd-home .role:focus-visible { background: #f1f3f5; }
+  .dvd-home .role i { font-size: 1.5rem; }
+  @media (max-width: 260px) { .dvd-home .door { min-height: 6rem; padding: .75rem; } .dvd-home .door p, .dvd-home .facts { display: none; } }
+</style>
+<header class="text-center my-4">
+  <h1 class="display-6 fw-bold mb-1">Sakila+</h1>
+  <p class="text-secondary mb-2">A DVD rental company with two stores, built from the classic dvdrental database.</p>
+  <p class="facts small text-secondary mb-0">{{ range $i, $f := .Facts }}{{ if $i }} &middot; {{ end }}<strong data-fact="{{ $f.Key }}">{{ $f.Value }}</strong> {{ $f.Label }}{{ end }}</p>
+</header>
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-6"><a class="door customer" data-door="customer" href="{{ $.BaseUrl }}` }}{{ $customer.Href }}{{ `" onclick="` }}{{ $customer.Navigate }}{{ `; return false;">
+    <h2 class="h3 mb-1"><i class="bi bi-collection-play"></i> I'm a customer</h2><p class="mb-0">Pick a demo profile, browse the shelves, check what is in at your store.</p></a></div>
+  <div class="col-12 col-md-6"><a class="door staff" data-door="staff" href="#roles">
+    <h2 class="h3 mb-1"><i class="bi bi-person-badge"></i> I work here</h2><p class="mb-0">The counter, the store, the catalogue, insights, customers and the exec view.</p></a></div>
+</div>
+<section id="roles" aria-labelledby="roles-title">
+  <h2 id="roles-title" class="h5">Staff</h2>
+  <p class="small text-secondary">Demo roles: there is no sign-in; each page says which store it works for.</p>
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-2">` }}
+{{- range .Transitions }}{{ if and (ne .Name "Customer") (ne .Name "GetStarted") (ne .Placement "sidebar") }}
+{{ `    <div class="col"><a class="role" data-role="` }}{{ .Name }}{{ `" href="{{ $.BaseUrl }}` }}{{ .Href }}{{ `" onclick="` }}{{ .Navigate }}{{ `; return false;"><i class="bi bi-` }}{{ .Icon }}{{ `" aria-hidden="true"></i><span>` }}{{ .Label }}{{ `</span></a></div>` }}
+{{- end }}{{ end }}
+{{ `  </div>
+</section>
+</div>` }}

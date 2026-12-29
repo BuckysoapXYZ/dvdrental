@@ -1,0 +1,60 @@
+{{/* @page: MarketingPage */}}
+{{- /* MarketingPage (/dvd/customers?segment=&q=&page_num=): the marketer's customer list (the customer_list view with
+segment, lifetime value, last rental and balance), the rewards report and the win-back candidates. Context:
+contract.Page; runtime context: the state (Segment, Q, PageNum) and the MarketingPage values. Rows carry
+data-customer="<id>"; segment chips data-chip="<segment>" data-size. */ -}}
+{{- $seg := .Workflow.Transition (print .Name) "Seg" -}}
+{{- $prev := .Workflow.Transition (print .Name) "Prev" -}}
+{{- $next := .Workflow.Transition (print .Name) "Next" -}}
+{{- $open := .Workflow.Transition (print .Name) "Open" -}}
+{{- $insights := .Workflow.Transition (print .Name) "Insights" -}}
+{{- $register := .Workflow.Transition (print .Name) "Register" -}}
+{{- $admin := .Workflow.Transition (print .Name) "Admin" -}}
+{{ template "dvd_staff_style" . }}
+{{ `<div class="container-fluid dvd-staff" data-marketing>
+<header class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h1 class="h3 mb-0 me-2"><i class="bi bi-people" aria-hidden="true"></i> Customers</h1>
+  <span class="ms-auto"></span>
+  <a class="btn btn-sm btn-success" href="{{ $.BaseUrl }}` }}{{ $register.Href }}{{ `" onclick="` }}{{ $register.Navigate }}{{ `; return false;"><i class="bi bi-person-plus"></i> Register a customer</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $insights.Href }}{{ `" onclick="` }}{{ $insights.Navigate }}{{ `; return false;"><i class="bi bi-graph-up"></i> Insights</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $admin.Href }}{{ `" onclick="` }}{{ $admin.Navigate }}{{ `; return false;"><i class="bi bi-gear"></i> Admin</a>
+</header>
+<nav class="d-flex flex-wrap gap-1 mb-2" aria-label="Segments">
+  {{- range .Chips }}<a class="btn btn-sm {{ if .Current }}btn-dark{{ else }}btn-outline-dark{{ end }}" data-chip="{{ .Label }}" data-size="{{ .Size }}" href="{{ $.BaseUrl }}` }}{{ $seg.Href }}{{ `" onclick="` }}{{ $seg.Navigate }}{{ `; return false;">{{ .Label }} <span class="badge text-bg-light">{{ .Size }}</span></a>{{ end }}
+</nav>
+<form method="get" class="d-flex flex-wrap gap-2 mb-2" role="search">
+  <input type="hidden" name="segment" value="{{ .Segment }}"><input type="hidden" name="page_num" value="1">
+  <label for="mq" class="visually-hidden">Search customers</label>
+  <input id="mq" class="form-control" style="max-width:24rem" name="q" value="{{ .Q }}" placeholder="Part of a name, email or phone">
+  <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+</form>
+<p class="text-secondary small mb-1"><span data-total="{{ .Total }}">{{ .Total }}</span> customers{{ if .Segment }} in {{ .Segment }}{{ end }}{{ if .Q }} matching &ldquo;{{ .Q }}&rdquo;{{ end }} &middot; page <span data-page="{{ .PageNo }}">{{ .PageNo }}</span> of {{ .Pages }}</p>
+<table class="table table-sm align-middle collapse-sm">
+  <thead><tr><th>Customer</th><th>Country</th><th>Store</th><th>Segment</th><th class="text-end">Lifetime value</th><th>Last rental</th><th class="text-end">Balance</th></tr></thead>
+  <tbody>
+  {{- range .Shown }}
+  <tr data-customer="{{ .CustomerID }}" data-segment="{{ .Segment }}"><td data-label="Customer"><a href="{{ $.BaseUrl }}` }}{{ $open.Href }}{{ `" onclick="` }}{{ $open.Navigate }}{{ `; return false;">{{ .Name }}</a>{{ if not .Active }} <span class="st st-over">inactive</span>{{ end }}<br><small class="text-secondary">{{ .Email }}</small></td>
+    <td data-label="Country">{{ .Country }}</td><td data-label="Store">{{ .Home }}</td><td data-label="Segment"><span class="st st-hold">{{ .Segment }}</span></td>
+    <td class="text-end" data-label="Lifetime value">{{ .Value }}</td><td data-label="Last rental">{{ .Last }}</td><td class="text-end" data-label="Balance">{{ .Owes }}</td></tr>
+  {{- else }}<tr><td class="text-secondary">Nobody matches.</td></tr>{{ end }}
+  </tbody>
+</table>
+<nav class="d-flex gap-2 mb-4" aria-label="Pages">
+  {{- if gt .PageNo 1 }}{{ with .PrevLink }}<a class="btn btn-outline-secondary" data-nav="prev" href="{{ $.BaseUrl }}` }}{{ $prev.Href }}{{ `" onclick="` }}{{ $prev.Navigate }}{{ `; return false;"><i class="bi bi-chevron-left"></i> Previous</a>{{ end }}{{ end }}
+  {{- if lt .PageNo .Pages }}{{ with .NextLink }}<a class="btn btn-outline-secondary" data-nav="next" href="{{ $.BaseUrl }}` }}{{ $next.Href }}{{ `" onclick="` }}{{ $next.Navigate }}{{ `; return false;">Next <i class="bi bi-chevron-right"></i></a>{{ end }}{{ end }}
+</nav>
+<div class="row g-3">
+  <section class="col-lg-6" aria-label="Rewards">
+    <h2 class="h5">Rewards report <small class="text-secondary">{{ .RewardsLabel }}: at least 7 payments and $20.00</small></h2>
+    <table class="table table-sm collapse-sm"><thead><tr><th>Customer</th><th class="text-end">Payments</th><th class="text-end">Spend</th></tr></thead><tbody>
+    {{- range .RewardsRows }}<tr data-reward="{{ .CustomerID }}"><td data-label="Customer"><a href="{{ $.BaseUrl }}` }}{{ $open.Href }}{{ `" onclick="` }}{{ $open.Navigate }}{{ `; return false;">{{ .Name }}</a></td><td class="text-end" data-label="Payments">{{ .Payments }}</td><td class="text-end" data-label="Spend">{{ .Spend }}</td></tr>{{ else }}<tr><td class="text-secondary">Nobody qualifies.</td></tr>{{ end }}
+    </tbody></table>
+  </section>
+  <section class="col-lg-6" aria-label="Win-back">
+    <h2 class="h5">Win-back <small class="text-secondary">At risk and Hibernating, lifetime value above the median</small></h2>
+    <table class="table table-sm collapse-sm"><thead><tr><th>Customer</th><th>Segment</th><th class="text-end">Value</th><th class="text-end">Days since</th></tr></thead><tbody>
+    {{- range .WinBack }}<tr data-winback="{{ .CustomerID }}"><td data-label="Customer"><a href="{{ $.BaseUrl }}` }}{{ $open.Href }}{{ `" onclick="` }}{{ $open.Navigate }}{{ `; return false;">{{ .Name }}</a></td><td data-label="Segment">{{ .Segment }}</td><td class="text-end" data-label="Value">{{ .Value }}</td><td class="text-end" data-label="Days">{{ .Days }}</td></tr>{{ else }}<tr><td class="text-secondary">No candidates.</td></tr>{{ end }}
+    </tbody></table>
+  </section>
+</div>
+</div>` }}

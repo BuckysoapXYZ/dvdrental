@@ -1,0 +1,36 @@
+{{- /* The staff consoles' frame (docs/PROMPT.md, Section 8): a light, dense Bootstrap look with a sticky KPI strip,
+colour-coded states (on the shelf, out, overdue, lost, hold), tables that collapse to cards at <= 680 px (each cell
+carries data-label) and a print block for receipts. The context "." of every define is the page (contract.Page). */ -}}
+
+{{- define "dvd_staff_style" -}}
+{{ `<style>
+  .dvd-staff { padding: .75rem 0 3rem; }
+  .dvd-staff .kpis { position: sticky; top: 0; z-index: 5; background: var(--bs-body-bg, #fff); padding: .5rem 0; border-bottom: 1px solid #e5e5e5; }
+  .dvd-staff .kpi { border: 1px solid #e5e5e5; border-radius: .5rem; padding: .4rem .7rem; min-width: 8.5rem; }
+  .dvd-staff .kpi .v { font-size: 1.25rem; font-weight: 600; }
+  .dvd-staff .kpi .l { font-size: .8rem; color: #6c757d; }
+  .dvd-staff .btn, .dvd-staff .form-control, .dvd-staff .form-select { min-height: 44px; }
+  .dvd-staff .btn-sm { min-height: 36px; }
+  .st-shelf { color: #146c43; background: #d1e7dd; }
+  .st-out { color: #664d03; background: #fff3cd; }
+  .st-over { color: #842029; background: #f8d7da; }
+  .st-lost { color: #fff; background: #842029; }
+  .st-hold { color: #084298; background: #cfe2ff; }
+  .st { display: inline-block; padding: .1rem .45rem; border-radius: .3rem; font-size: .8rem; font-weight: 600; }
+  .dvd-staff :focus-visible { outline: 3px solid #0d6efd; outline-offset: 2px; }
+  @media (max-width: 680px) {
+    .dvd-staff table.collapse-sm thead { display: none; }
+    .dvd-staff table.collapse-sm tr { display: block; border: 1px solid #e5e5e5; border-radius: .5rem; margin-bottom: .5rem; padding: .25rem .5rem; }
+    .dvd-staff table.collapse-sm td { display: flex; justify-content: space-between; gap: 1rem; border: 0; padding: .2rem 0; }
+    .dvd-staff table.collapse-sm td::before { content: attr(data-label); color: #6c757d; font-size: .8rem; }
+  }
+  .receipt { border: 1px dashed #adb5bd; border-radius: .5rem; padding: .75rem 1rem; max-width: 26rem; font-family: ui-monospace, monospace; }
+  @media print {
+    body * { visibility: hidden; }
+    .receipt, .receipt * { visibility: visible; }
+    .receipt { position: absolute; left: 0; top: 0; border: 0; }
+    .receipt .no-print { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .dvd-staff * { transition: none !important; } }
+</style>` }}
+{{- end -}}

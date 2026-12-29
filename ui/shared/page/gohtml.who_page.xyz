@@ -1,0 +1,37 @@
+{{/* @page: WhoPage */}}
+{{- /* WhoPage (/dvd/who): "Who's renting?". Demo profiles, honestly labelled: there is no sign-in. Context:
+contract.Page; runtime context: Q and the WhoPage values (Profiles, Matches). Each tile is the Pick move. */ -}}
+{{- $pick := .Workflow.Transition (print .Name) "Pick" -}}
+{{ template "dvd_style" . }}
+{{ `<div class="dvd-app" id="main">
+<header class="dvd-top" role="banner"><span class="brand">Sakila+</span></header>
+<main>
+  <h1 class="text-center mt-4 mb-1" style="font-weight:700">Who's renting?</h1>
+  <p class="dvd-note text-center">Demo profiles: pick one to browse as that customer. There is no sign-in in this demo.</p>
+  <section class="profiles" aria-label="Demo profiles">
+    {{- range .Profiles }}
+    <a class="profile" data-profile="{{ .CustomerID }}" href="{{ $.BaseUrl }}` }}{{ $pick.Href }}{{ `" onclick="` }}{{ $pick.Navigate }}{{ `; return false;">
+      <span class="face" style="--h1:{{ .Hue }}" aria-hidden="true">{{ .Initials }}</span>
+      <strong>{{ .Name }}</strong><small>{{ .Tag }}{{ if gt .Balance 0.0 }} &middot; owes {{ formatCurrency .Balance }}{{ end }}</small>
+    </a>
+    {{- end }}
+  </section>
+  <form method="get" class="panel d-flex flex-wrap gap-2 align-items-center" role="search">
+    <label for="who-q" class="me-2">Find another customer</label>
+    <input id="who-q" class="dvd-field flex-grow-1" name="q" value="{{ .Q }}" placeholder="part of a name">
+    <button class="dvd-btn red" type="submit">Find</button>
+  </form>
+  {{- if .Q }}
+  <section class="profiles" aria-label="Matching customers">
+    {{- range .Matches }}
+    <a class="profile" data-match="{{ .CustomerID }}" href="{{ $.BaseUrl }}` }}{{ $pick.Href }}{{ `" onclick="` }}{{ $pick.Navigate }}{{ `; return false;">
+      <span class="face" style="--h1:{{ .Hue }}" aria-hidden="true">{{ .Initials }}</span>
+      <strong>{{ .Name }}</strong><small>store {{ .StoreID }}</small>
+    </a>
+    {{- else }}
+    <p class="dvd-note">No customer matches &ldquo;{{ .Q }}&rdquo;.</p>
+    {{- end }}
+  </section>
+  {{- end }}
+</main>
+</div>` }}

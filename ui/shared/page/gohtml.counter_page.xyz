@@ -1,0 +1,73 @@
+{{/* @page: CounterPage */}}
+{{- /* CounterPage (/dvd/counter?store_id=&q=&page_num=): the clerk's start. Pick the store, see today at the store,
+find a customer by part of a name, email or phone (20 per page), or collect from the customers with overdue rentals.
+Context: contract.Page; runtime context: the state (StoreID, Q, PageNum) and the CounterPage values. Each customer row
+carries data-serve="<customer id>"; each fact data-fact="<key>". */ -}}
+{{- $serve := .Workflow.Transition (print .Name) "Serve" -}}
+{{- $switch := .Workflow.Transition (print .Name) "Switch" -}}
+{{- $prev := .Workflow.Transition (print .Name) "Prev" -}}
+{{- $next := .Workflow.Transition (print .Name) "Next" -}}
+{{- $store := .Workflow.Transition (print .Name) "Store" -}}
+{{- $admin := .Workflow.Transition (print .Name) "Admin" -}}
+{{ template "dvd_staff_style" . }}
+{{ `<div class="container-fluid dvd-staff" data-counter="{{ .StoreID }}">
+<header class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h1 class="h3 mb-0 me-2"><i class="bi bi-upc-scan" aria-hidden="true"></i> Counter</h1>
+  <nav class="btn-group" aria-label="Store">
+    {{- range .Stores }}
+    <a class="btn btn-sm {{ if .Current }}btn-dark{{ else }}btn-outline-dark{{ end }}" href="{{ $.BaseUrl }}` }}{{ $switch.Href }}{{ `" onclick="` }}{{ $switch.Navigate }}{{ `; return false;"{{ if .Current }} aria-current="page"{{ end }}>Store {{ .StoreID }} <small>({{ .Manager }})</small></a>
+    {{- end }}
+  </nav>
+  <span class="ms-auto"></span>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $store.Href }}{{ `" onclick="` }}{{ $store.Navigate }}{{ `; return false;"><i class="bi bi-shop"></i> Store manager</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $admin.Href }}{{ `" onclick="` }}{{ $admin.Navigate }}{{ `; return false;"><i class="bi bi-gear"></i> Admin</a>
+</header>
+<p class="text-secondary small mb-2">Staff demo: there is no sign-in; the counter works for the store picked above.</p>
+<section class="kpis d-flex flex-wrap gap-2 mb-3" aria-label="Today at store {{ .StoreID }}">
+  {{- range .Facts }}<div class="kpi"><div class="v" data-fact="{{ .Key }}">{{ .Value }}</div><div class="l">{{ .Label }}</div></div>{{- end }}
+</section>
+<form method="get" class="d-flex flex-wrap gap-2 mb-3" role="search">
+  <input type="hidden" name="store_id" value="{{ .StoreID }}">
+  <input type="hidden" name="page_num" value="1">
+  <label for="cq" class="visually-hidden">Find a customer</label>
+  <input id="cq" class="form-control" style="max-width:28rem" name="q" value="{{ .Q }}" placeholder="Part of a name, email or phone" autofocus>
+  <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> Find</button>
+</form>
+{{- if .Q }}
+<h2 class="h5"><span data-total="{{ .Total }}">{{ .Total }}</span> customers match &ldquo;{{ .Q }}&rdquo;{{ if gt .Pages 1 }} <small class="text-secondary">page <span data-page="{{ .PageNo }}">{{ .PageNo }}</span> of {{ .Pages }}</small>{{ end }}</h2>
+{{- $rows := .Shown }}` }}
+{{ template "counter_rows" . }}
+{{ `
+{{- if gt .Pages 1 }}
+<nav class="d-flex gap-2" aria-label="Pages">
+  {{- if gt .PageNo 1 }}{{ with .PrevLink }}<a class="btn btn-outline-secondary" data-nav="prev" href="{{ $.BaseUrl }}` }}{{ $prev.Href }}{{ `" onclick="` }}{{ $prev.Navigate }}{{ `; return false;"><i class="bi bi-chevron-left"></i> Previous</a>{{ end }}{{ end }}
+  {{- if lt .PageNo .Pages }}{{ with .NextLink }}<a class="btn btn-outline-secondary" data-nav="next" href="{{ $.BaseUrl }}` }}{{ $next.Href }}{{ `" onclick="` }}{{ $next.Navigate }}{{ `; return false;">Next <i class="bi bi-chevron-right"></i></a>{{ end }}{{ end }}
+</nav>
+{{- end }}
+{{- else }}
+<h2 class="h5">Collect: overdue at store {{ .StoreID }}, oldest first</h2>
+{{- $rows := .Collect }}` }}
+{{ template "counter_rows" . }}
+{{ `
+{{- end }}
+</div>` }}
+{{- define "counter_rows" -}}
+{{- $serve := .Workflow.Transition (print .Name) "Serve" -}}
+{{ `<table class="table table-sm align-middle collapse-sm">
+  <thead><tr><th>Customer</th><th>Contact</th><th>Home store</th><th>Out</th><th>Balance</th><th></th></tr></thead>
+  <tbody>
+  {{- range $rows }}
+  <tr data-serve="{{ .CustomerID }}">
+    <td data-label="Customer"><strong>{{ .Name }}</strong>{{ if not .Active }} <span class="st st-over">inactive</span>{{ end }}</td>
+    <td data-label="Contact"><small>{{ .Email }}<br>{{ .Phone }}</small></td>
+    <td data-label="Home store">{{ .Home }}</td>
+    <td data-label="Out">{{ .Open }}{{ if gt .Late 0 }} <span class="st st-over">{{ .Late }} overdue</span>{{ end }}</td>
+    <td data-label="Balance">{{ .Owes }}</td>
+    <td><a class="btn btn-sm btn-primary" href="{{ $.BaseUrl }}` }}{{ $serve.Href }}{{ `" onclick="` }}{{ $serve.Navigate }}{{ `; return false;">Serve</a></td>
+  </tr>
+  {{- else }}
+  <tr><td class="text-secondary">Nobody here.</td></tr>
+  {{- end }}
+  </tbody>
+</table>` }}
+{{- end -}}

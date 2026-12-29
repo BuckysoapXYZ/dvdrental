@@ -1,0 +1,38 @@
+{{/* @page: SearchPage */}}
+{{- /* SearchPage (/dvd/search?q=&customer_id=&page_num=): title, category, rating, cast and description search, 24
+results per page, with facet chips. An empty query matches nothing and the chips cover the whole catalogue. The query
+form is a plain GET of this page. Context: contract.Page; runtime context: the state and the SearchPage values. */ -}}
+{{- $chip := .Workflow.Transition (print .Name) "Chip" -}}
+{{- $prev := .Workflow.Transition (print .Name) "Prev" -}}
+{{- $next := .Workflow.Transition (print .Name) "Next" -}}
+{{ template "dvd_style" . }}
+{{ `<div class="dvd-app">` }}
+{{ template "dvd_tabs" . }}
+{{ `<main id="main">
+  <form method="get" class="panel d-flex flex-wrap gap-2 align-items-center" role="search">
+    <input type="hidden" name="customer_id" value="{{ .CustomerID }}">
+    <input type="hidden" name="page_num" value="1">
+    <label for="q" class="visually-hidden">Search</label>
+    <input id="q" class="dvd-field flex-grow-1" name="q" value="{{ .Q }}" placeholder="Titles, actors, genres, plots" autofocus>
+    <button class="dvd-btn red" type="submit"><i class="bi bi-search"></i> Search</button>
+  </form>
+  {{- if .Q }}
+  <p class="dvd-note"><span data-total="{{ .Total }}">{{ .Total }}</span> results for &ldquo;{{ .Q }}&rdquo;{{ if gt .Pages 1 }} &middot; page <span data-page="{{ .PageNo }}">{{ .PageNo }}</span> of {{ .Pages }}{{ end }}</p>
+  <section class="grid-posters" aria-label="Results" data-results>
+    {{- range .Shown }}` }}{{ template "dvd_card" . }}{{ `{{- end }}
+  </section>
+  {{- if gt .Pages 1 }}
+  <nav class="d-flex justify-content-center gap-2 my-3" aria-label="Pages">
+    {{- if gt .PageNo 1 }}{{ with .PrevLink }}<a class="dvd-btn ghost" data-nav="prev" href="{{ $.BaseUrl }}` }}{{ $prev.Href }}{{ `" onclick="` }}{{ $prev.Navigate }}{{ `; return false;"><i class="bi bi-chevron-left"></i> Previous</a>{{ end }}{{ end }}
+    {{- if lt .PageNo .Pages }}{{ with .NextLink }}<a class="dvd-btn ghost" data-nav="next" href="{{ $.BaseUrl }}` }}{{ $next.Href }}{{ `" onclick="` }}{{ $next.Navigate }}{{ `; return false;">Next <i class="bi bi-chevron-right"></i></a>{{ end }}{{ end }}
+  </nav>
+  {{- end }}
+  {{- end }}
+  {{- range .Facets }}
+  <section class="panel" aria-label="{{ .Name }}">
+    <h2 class="h6 text-secondary">{{ .Name }}</h2>
+    <div class="chips">{{ range .Chips }}<a class="chip" href="{{ $.BaseUrl }}` }}{{ $chip.Href }}{{ `" onclick="` }}{{ $chip.Navigate }}{{ `; return false;">{{ .Label }}&nbsp;<small class="text-secondary">{{ .Count }}</small></a>{{ end }}</div>
+  </section>
+  {{- end }}
+</main>
+</div>` }}

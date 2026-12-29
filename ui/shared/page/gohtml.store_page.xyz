@@ -1,0 +1,64 @@
+{{/* @page: StorePage */}}
+{{- /* StorePage (/dvd/store/{store_id}?hold_id=): the store manager's tablet page. Context: contract.Page; runtime
+context: the state (StoreID, HoldID) and the StorePage values. KPI tiles carry data-kpi="<key>"; holds to pull
+data-hold="<id>" with the FulfilHold move; overdue rows data-late="<rental id>" with a Collect link to the counter. */ -}}
+{{- $counter := .Workflow.Transition (print .Name) "Counter" -}}
+{{- $serve := .Workflow.Transition (print .Name) "Serve" -}}
+{{- $switch := .Workflow.Transition (print .Name) "Switch" -}}
+{{- $admin := .Workflow.Transition (print .Name) "Admin" -}}
+{{- $fulfil := .Workflow.Transition (print .Name) "FulfilHold" -}}
+{{ template "dvd_staff_style" . }}
+{{ `<div class="container-fluid dvd-staff" data-store="{{ .StoreID }}">
+<header class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h1 class="h3 mb-0 me-2"><i class="bi bi-shop" aria-hidden="true"></i> Store {{ .StoreID }} <small class="text-secondary h6">managed by {{ .Manager }}</small></h1>
+  <nav class="btn-group" aria-label="Store">
+    {{- range .Stores }}<a class="btn btn-sm {{ if .Current }}btn-dark{{ else }}btn-outline-dark{{ end }}" href="{{ $.BaseUrl }}` }}{{ $switch.Href }}{{ `" onclick="` }}{{ $switch.Navigate }}{{ `; return false;">Store {{ .StoreID }}</a>{{ end }}
+  </nav>
+  <span class="ms-auto"></span>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $counter.Href }}{{ `" onclick="` }}{{ $counter.Navigate }}{{ `; return false;"><i class="bi bi-upc-scan"></i> Counter</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $admin.Href }}{{ `" onclick="` }}{{ $admin.Navigate }}{{ `; return false;"><i class="bi bi-gear"></i> Admin</a>
+</header>
+<section class="kpis d-flex flex-wrap gap-2 mb-3" aria-label="Key figures">
+  {{- range .Kpis }}<div class="kpi"><div class="v" data-kpi="{{ .Key }}">{{ .Value }}</div><div class="l">{{ .Label }}</div></div>{{ end }}
+</section>
+<div class="row g-3">
+  <section class="col-lg-6" aria-label="Holds to pull">
+    <h2 class="h5">Holds to pull <small class="text-secondary">a copy is on the shelf now</small></h2>
+    <table class="table table-sm align-middle collapse-sm"><thead><tr><th>Film</th><th>For</th><th>Placed</th><th>On shelf</th><th></th></tr></thead><tbody>
+    {{- range .ToPull }}
+    <tr data-hold="{{ .HoldID }}"><td data-label="Film">{{ .Title }}</td><td data-label="For">{{ .Name }}</td><td data-label="Placed">{{ .Placed }}</td><td data-label="On shelf"><span class="st st-shelf">{{ .Copies }}</span></td>
+      <td><button type="button" class="btn btn-sm btn-primary" data-move="fulfil" onclick="` }}{{ $fulfil.Navigate }}{{ `; return false;"><i class="bi bi-bag-check"></i> Pull for pickup</button></td></tr>
+    {{- else }}<tr><td class="text-secondary">No hold has a copy waiting on the shelf.</td></tr>{{ end }}
+    </tbody></table>
+    <h2 class="h5">Due back today</h2>
+    <table class="table table-sm collapse-sm"><tbody>
+    {{- range .DueToday }}<tr data-due="{{ .RentalID }}"><td data-label="Film">{{ .Title }}</td><td data-label="Customer">{{ .Name }}</td><td data-label="Phone">{{ .Phone }}</td></tr>{{ else }}<tr><td class="text-secondary">Nothing is due back today.</td></tr>{{ end }}
+    </tbody></table>
+  </section>
+  <section class="col-lg-6" aria-label="Overdue">
+    <h2 class="h5">Overdue <small class="text-secondary">oldest first</small></h2>
+    <table class="table table-sm align-middle collapse-sm"><thead><tr><th>Film</th><th>Customer</th><th>Phone</th><th>Late</th><th></th></tr></thead><tbody>
+    {{- range .Late }}
+    <tr data-late="{{ .RentalID }}"><td data-label="Film">{{ .Title }}</td><td data-label="Customer">{{ .Name }}</td><td data-label="Phone">{{ .Phone }}</td>
+      <td data-label="Late">{{ if .Lost }}<span class="st st-lost">lost, {{ .DaysLate }} days</span>{{ else }}<span class="st st-over">{{ .DaysLate }} days</span>{{ end }}</td>
+      <td><a class="btn btn-sm btn-outline-primary" href="{{ $.BaseUrl }}` }}{{ $serve.Href }}{{ `" onclick="` }}{{ $serve.Navigate }}{{ `; return false;">Collect</a></td></tr>
+    {{- else }}<tr><td class="text-secondary">Nothing is overdue.</td></tr>{{ end }}
+    </tbody></table>
+  </section>
+  <section class="col-lg-6" aria-label="Shelf health">
+    <h2 class="h5">Shelf health</h2>
+    <h3 class="h6">Buy: every copy out and customers waiting</h3>
+    <table class="table table-sm collapse-sm"><tbody>
+    {{- range .Buy }}<tr data-buy="{{ .FilmID }}"><td data-label="Film">{{ .Title }}</td><td data-label="Copies">{{ .Copies }} copies</td><td data-label="Holds"><span class="st st-hold">{{ .Holds }} waiting</span></td></tr>{{ else }}<tr><td class="text-secondary">No film is short.</td></tr>{{ end }}
+    </tbody></table>
+    <h3 class="h6">Retire candidates: no rental in 90 days <small class="text-secondary">(first 20)</small></h3>
+    <div class="d-flex flex-wrap gap-1">{{ range .Retire }}<span class="st st-out" data-idle="{{ .InventoryID }}">#{{ .InventoryID }} {{ .Title }}</span>{{ else }}<span class="text-secondary">Every copy rented recently.</span>{{ end }}</div>
+  </section>
+  <section class="col-lg-6" aria-label="Staff">
+    <h2 class="h5">Staff, last 30 days</h2>
+    <table class="table table-sm collapse-sm"><thead><tr><th>Name</th><th>Store</th><th>Rentals handled</th><th>Payments taken</th></tr></thead><tbody>
+    {{- range .Staff }}<tr><td data-label="Name">{{ .Name }}</td><td data-label="Store">{{ .StoreID }}</td><td data-label="Rentals">{{ .Rentals }}</td><td data-label="Payments">{{ .Payments }}</td></tr>{{ end }}
+    </tbody></table>
+  </section>
+</div>
+</div>` }}

@@ -1,0 +1,87 @@
+{{- /* The chart partials (docs/PROMPT.md, Sections 6.6 and 8), modelled on the fund example's dashboard partials.
+Each define emits runtime text for one record in the runtime dot: dvd_chart a calc.Chart (bar_chart or line_chart),
+dvd_map a calc.Heatmap (heatmap_bands or corr_matrix). The records are already laid out in viewBox coordinates, so
+templates only draw. A colour-blind-safe palette (Okabe-Ito blue and vermillion), a <title> tooltip on every bar,
+cell and line, and an accessible table under each chart (<details>). "Empty" charts say so. */ -}}
+
+{{- define "dvd_chart_style" -}}
+{{ `<style>
+  .dvd-chart svg { font-family: system-ui, sans-serif; font-size: 10px; }
+  .dvd-chart .grid { stroke: #e9ecef; }
+  .dvd-chart .zero { stroke: #adb5bd; }
+  .dvd-chart .tick { fill: #6c757d; }
+  .dvd-chart .lbl { fill: #212529; }
+  .dvd-chart .head { fill: #212529; font-weight: 600; }
+  .dvd-chart .inv { fill: #fff; font-weight: 600; }
+  .dvd-chart rect.pos { fill: #0072B2; }
+  .dvd-chart rect.neg { fill: #D55E00; }
+  .dvd-chart details { font-size: .8rem; }
+</style>` }}
+{{- end -}}
+
+{{- define "dvd_chart" -}}
+{{ `<figure class="card h-100 dvd-chart m-0"><div class="card-body">
+  <figcaption class="h6 card-title">{{ .Title }}</figcaption>
+  {{- $c := . }}
+  {{- if .Empty }}
+  <p class="small text-secondary mb-0" data-empty>Not enough data yet.</p>
+  {{- else if .Bars }}
+  <svg viewBox="0 0 {{ .W }} {{ .H }}" class="w-100" role="img" aria-label="{{ .Title }}">
+    {{- range .XTicks }}
+    <line class="grid" x1="{{ .Pos }}" x2="{{ .Pos }}" y1="{{ $c.Plot.Y }}" y2="{{ $c.Plot.B }}"/>
+    <text class="tick" x="{{ .Pos }}" y="{{ $c.Plot.B }}" dy="14" text-anchor="{{ .Anchor }}">{{ .Label }}</text>
+    {{- end }}
+    {{- range .Bars }}
+    <text class="lbl" x="{{ .LabelX }}" y="{{ .LabelY }}" text-anchor="end">{{ .Label }}</text>
+    <rect class="{{ if .Positive }}pos{{ else }}neg{{ end }}" x="{{ .X }}" y="{{ .Y }}" width="{{ .W }}" height="{{ .H }}"><title>{{ .Label }}: {{ .Value }}</title></rect>
+    {{- end }}
+    <line class="zero" x1="{{ .Zero }}" x2="{{ .Zero }}" y1="{{ .Plot.Y }}" y2="{{ .Plot.B }}"/>
+  </svg>
+  <details><summary>Table</summary><table class="table table-sm mb-0"><tbody>
+    {{- range .Bars }}<tr data-bar="{{ .Label }}"><td>{{ .Label }}</td><td class="text-end">{{ .Value }}</td></tr>{{ end }}
+  </tbody></table></details>
+  {{- else }}
+  <svg viewBox="0 0 {{ .W }} {{ .H }}" class="w-100" role="img" aria-label="{{ .Title }}">
+    {{- range .YTicks }}
+    <line class="grid" x1="{{ $c.Plot.X }}" x2="{{ $c.Plot.R }}" y1="{{ .Pos }}" y2="{{ .Pos }}"/>
+    <text class="tick" x="{{ $c.Plot.X }}" y="{{ .Pos }}" dx="-4" dy="3" text-anchor="{{ .Anchor }}">{{ .Label }}</text>
+    {{- end }}
+    <line class="zero" x1="{{ .Plot.X }}" x2="{{ .Plot.R }}" y1="{{ .Zero }}" y2="{{ .Zero }}"/>
+    {{- range .XTicks }}
+    <text class="tick" x="{{ .Pos }}" y="{{ $c.Plot.B }}" dy="14" text-anchor="{{ .Anchor }}">{{ .Label }}</text>
+    {{- end }}
+    {{- range .Lines }}
+    <polyline fill="none" stroke="{{ .Color }}" stroke-width="1.6" points="{{ .Points }}"><title>{{ .Name }}: {{ .Last }}</title></polyline>
+    {{- end }}
+  </svg>
+  <div class="small">
+    {{- range .Lines }}<span class="me-3 text-nowrap"><svg width="10" height="10" aria-hidden="true"><rect width="10" height="10" fill="{{ .Color }}"/></svg> {{ .Name }} <span class="text-secondary">last {{ .Last }}</span></span>{{ end }}
+  </div>
+  <details><summary>Table</summary><table class="table table-sm mb-0"><tbody>
+    {{- range .Lines }}<tr data-line="{{ .Name }}"><td>{{ .Name }}</td><td class="text-end">{{ .Last }}</td></tr>{{ end }}
+  </tbody></table></details>
+  {{- end }}
+</div></figure>` }}
+{{- end -}}
+
+{{- define "dvd_map" -}}
+{{ `<figure class="card dvd-chart m-0"><div class="card-body">
+  <figcaption class="h6 card-title">{{ .Title }}</figcaption>
+  {{- if .Empty }}
+  <p class="small text-secondary mb-0" data-empty>Not enough data yet.</p>
+  {{- else }}
+  <div class="overflow-auto">
+  <svg viewBox="0 0 {{ .W }} {{ .H }}" width="{{ .W }}" class="mw-100 h-auto d-block" role="img" aria-label="{{ .Title }}">
+    {{- range .Bands }}<rect x="{{ .X }}" y="{{ .Y }}" width="{{ .W }}" height="{{ .H }}" fill="{{ .Fill }}"/>{{ end }}
+    {{- range .Cells }}<rect x="{{ .X }}" y="{{ .Y }}" width="{{ .W }}" height="{{ .H }}" fill="{{ .Fill }}"><title>{{ .Title }}</title></rect>{{ end }}
+    {{- with .Rule }}<line class="zero" x1="{{ .X }}" x2="{{ .X }}" y1="{{ .Y }}" y2="{{ .B }}"/>{{ end }}
+    {{- range .Bars }}<rect x="{{ .X }}" y="{{ .Y }}" width="{{ .W }}" height="{{ .H }}" fill="{{ .Fill }}"><title>{{ .Title }}</title></rect>{{ end }}
+    {{- range .Swatches }}<rect x="{{ .X }}" y="{{ .Y }}" width="{{ .W }}" height="{{ .H }}" fill="{{ .Fill }}"/>{{ end }}
+    {{- range .Labels }}<text class="{{ .Class }}" x="{{ .X }}" y="{{ .Y }}" text-anchor="{{ .Anchor }}">{{ .Text }}</text>{{ end }}
+  </svg>
+  </div>
+  <p class="small text-secondary mb-0 mt-2">{{ .Note }}</p>
+  <details><summary>Table</summary><ul class="small mb-0">{{ range .Cells }}<li data-cell>{{ .Title }}</li>{{ end }}</ul></details>
+  {{- end }}
+</div></figure>` }}
+{{- end -}}

@@ -1,0 +1,32 @@
+{{/* @page: ExecPage */}}
+{{- /* ExecPage (/dvd/exec): the executive view (docs/PROMPT.md, Section 6.8). A KPI strip per store and three charts; a
+single column on a phone, a full-bleed grid on a TV. Context: contract.Page; runtime context: the ExecPage values.
+Each KPI carries data-kpi="<store>-<key>". */ -}}
+{{- $insights := .Workflow.Transition (print .Name) "Insights" -}}
+{{- $home := .Workflow.Transition (print .Name) "Home" -}}
+{{- $admin := .Workflow.Transition (print .Name) "Admin" -}}
+{{ template "dvd_staff_style" . }}
+{{ template "dvd_chart_style" . }}
+{{ `<div class="container-fluid dvd-staff dvd-exec" data-exec>
+<style>
+  @media (min-width: 1440px) { .dvd-exec .exec-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } }
+  @media (max-width: 680px) { .dvd-exec .kpis { position: static; } }
+</style>
+<header class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h1 class="h3 mb-0 me-2"><i class="bi bi-speedometer2" aria-hidden="true"></i> Exec</h1>
+  <span class="text-secondary small">KPIs over the last 30 days of the store clock; charts over the whole history</span>
+  <span class="ms-auto"></span>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $insights.Href }}{{ `" onclick="` }}{{ $insights.Navigate }}{{ `; return false;"><i class="bi bi-graph-up"></i> Insights</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $home.Href }}{{ `" onclick="` }}{{ $home.Navigate }}{{ `; return false;"><i class="bi bi-house"></i> Home</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $admin.Href }}{{ `" onclick="` }}{{ $admin.Navigate }}{{ `; return false;"><i class="bi bi-gear"></i> Admin</a>
+</header>
+{{- range .Stores }}
+<section class="kpis d-flex flex-wrap gap-2 mb-2" aria-label="Store {{ .StoreID }}" data-exec-store="{{ .StoreID }}">
+  <div class="kpi"><div class="v">Store {{ .StoreID }}</div><div class="l">{{ .Manager }}</div></div>
+  {{- $s := .StoreID }}{{ range .Kpis }}<div class="kpi"><div class="v" data-kpi="{{ $s }}-{{ .Key }}">{{ .Value }}</div><div class="l">{{ .Label }}</div></div>{{ end }}
+</section>
+{{- end }}
+<div class="exec-grid mt-3">
+  {{- range .Charts }}<div class="mb-3">` }}{{ template "dvd_chart" . }}{{ `</div>{{ end }}
+</div>
+</div>` }}

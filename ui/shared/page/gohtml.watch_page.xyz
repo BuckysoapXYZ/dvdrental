@@ -1,0 +1,14 @@
+{{/* @page: WatchPage */}}
+{{- /* WatchPage (/dvd/watch/{customer_id}): one "Due back" card, readable on a watch (240 px). Context: contract.Page;
+runtime context: the state and the WatchPage values. */ -}}
+{{- $me := .Workflow.Transition (print .Name) "Me" -}}
+{{ template "dvd_style" . }}
+{{ `<div class="dvd-app" style="padding:.5rem">
+<main id="main" class="panel m-0 text-center" aria-label="Due back">
+  <div class="dvd-note px-0">Due back</div>
+  <div class="h5 mb-1" data-next="{{ .NextTitle }}">{{ .NextTitle }}</div>
+  {{- if .HasOpen }}<div class="{{ if lt .DaysLeft 0 }}tag-over{{ else }}tag-ok{{ end }}" data-days-left="{{ .DaysLeft }}">{{ if lt .DaysLeft 0 }}{{ .DaysLeft }} days (overdue){{ else }}{{ .DaysLeft }} days left{{ end }}</div>{{ end }}
+  <div class="mt-2">Balance <strong data-balance="{{ .Owes }}">{{ .Owes }}</strong></div>
+  <a class="dvd-btn ghost mt-2 dvd-hide-watch" href="{{ $.BaseUrl }}` }}{{ $me.Href }}{{ `" onclick="` }}{{ $me.Navigate }}{{ `; return false;">My rentals</a>
+</main>
+</div>` }}

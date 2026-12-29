@@ -1,0 +1,30 @@
+{{/* @page: BrowsePage */}}
+{{- /* BrowsePage (/dvd/browse?customer_id=): the hero and the shelves. Context: contract.Page; runtime context: the
+state (CustomerID) and the BrowsePage values (Me, Hero, HeroText, Shelves). Every shelf carries data-shelf="<key>" and
+its posters data-film, for tests/validate_dvdrental.py. */ -}}
+{{- $film := .Workflow.Transition (print .Name) "Film" -}}
+{{ template "dvd_style" . }}
+{{ `<div class="dvd-app" data-customer="{{ .CustomerID }}">` }}
+{{ template "dvd_tabs" . }}
+{{ `<main id="main">
+  {{- with .Hero }}
+  <section class="dvd-hero" style="--h1:{{ .Hue }};--h2:{{ .Hue2 }}" aria-label="Featured">
+    <div class="small text-uppercase" style="letter-spacing:.2em;color:#ccc">Top 10 at your store this week</div>
+    <h1>{{ .Title }}</h1>
+    <p>{{ $.HeroText }}</p>
+    <div class="d-flex gap-2 flex-wrap"><span class="chip">{{ .Rating }}</span><span class="chip">{{ .Length }} min</span><span class="chip">{{ .Category }}</span>
+      <a class="dvd-btn primary" href="{{ $.BaseUrl }}` }}{{ $film.Href }}{{ `" onclick="` }}{{ $film.Navigate }}{{ `; return false;"><i class="bi bi-play-fill"></i> More info</a></div>
+  </section>
+  {{- end }}
+  <p class="dvd-note mt-2">Browsing as <strong>{{ .Me.Name }}</strong> (demo profile, store {{ .Me.StoreID }}){{ if gt .Me.Balance 0.0 }} &middot; balance {{ formatCurrency .Me.Balance }}{{ end }}.</p>
+  {{- range .Shelves }}
+  <section class="shelf" aria-label="{{ .Title }}">
+    <h2>{{ .Title }}</h2>
+    <div class="row-scroll" data-shelf="{{ .Key }}">
+      {{- range .Cards }}` }}{{ template "dvd_card" . }}{{ `{{- end }}
+    </div>
+  </section>
+  {{- end }}
+</main>
+</div>` }}
+{{ template "dvd_keys" . }}

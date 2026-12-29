@@ -1,0 +1,54 @@
+{{/* @page: MyRentalsPage */}}
+{{- /* MyRentalsPage (/dvd/me/{customer_id}?page_num=): open rentals with due dates, the paged history, balance (the
+get_customer_balance rule), lifetime spend, rewards status (rewards_report), watchlist and holds. Context:
+contract.Page; runtime context: the state and the MyRentalsPage values. */ -}}
+{{- $film := .Workflow.Transition (print .Name) "Film" -}}
+{{- $prev := .Workflow.Transition (print .Name) "Prev" -}}
+{{- $next := .Workflow.Transition (print .Name) "Next" -}}
+{{- $watch := .Workflow.Transition (print .Name) "Watch" -}}
+{{ template "dvd_style" . }}
+{{ `<div class="dvd-app">` }}
+{{ template "dvd_tabs" . }}
+{{ `<main id="main">
+  <section class="panel d-flex flex-wrap gap-4 align-items-center">
+    <div><div class="dvd-note px-0">Demo profile</div><div class="h4 mb-0">{{ .Me.Name }}</div><small class="text-secondary">store {{ .Me.StoreID }}</small></div>
+    <div><div class="dvd-note px-0">Balance</div><div class="h4 mb-0" data-balance="{{ .Owes }}">{{ .Owes }}</div></div>
+    <div><div class="dvd-note px-0">Lifetime spend</div><div class="h4 mb-0" data-spend="{{ .Spend }}">{{ .Spend }}</div></div>
+    <div><div class="dvd-note px-0">Rewards ({{ .RewardsMonthText }})</div><div class="h4 mb-0" data-rewards="{{ .Rewarded }}">{{ if .Rewarded }}<span class="tag-ok">Member</span>{{ else }}Not yet{{ end }}</div><small class="text-secondary">7 rentals and $20 in a month</small></div>
+    <a class="dvd-btn ghost ms-auto" href="{{ $.BaseUrl }}` }}{{ $watch.Href }}{{ `" onclick="` }}{{ $watch.Navigate }}{{ `; return false;"><i class="bi bi-smartwatch"></i> Watch card</a>
+  </section>
+  <section class="panel" aria-label="Out now">
+    <h2 class="h5">Out now</h2>
+    <table class="dvd-table"><tbody>
+      {{- range .OpenNow }}
+      <tr data-open="{{ .FilmID }}"><td><a href="{{ $.BaseUrl }}` }}{{ $film.Href }}{{ `" onclick="` }}{{ $film.Navigate }}{{ `; return false;">{{ .Title }}</a></td><td>due {{ .Due }}</td>
+        <td>{{ if .Overdue }}<span class="tag-over">overdue {{ .DaysLate }} days</span>{{ else }}<span class="tag-ok">on time</span>{{ end }}</td><td>store {{ .StoreID }}</td></tr>
+      {{- else }}
+      <tr><td class="text-secondary">Nothing out right now.</td></tr>
+      {{- end }}
+    </tbody></table>
+  </section>
+  <div class="row g-0">
+    <section class="panel col" aria-label="My list">
+      <h2 class="h5">My list</h2>
+      {{- range .Watchlist }}<div data-watch="{{ .FilmID }}"><a href="{{ $.BaseUrl }}` }}{{ $film.Href }}{{ `" onclick="` }}{{ $film.Navigate }}{{ `; return false;">{{ .Title }}</a> <small class="text-secondary">added {{ .Added }}</small></div>{{ else }}<p class="text-secondary">Your list is empty.</p>{{ end }}
+    </section>
+    <section class="panel col" aria-label="Holds">
+      <h2 class="h5">Holds</h2>
+      {{- range .Holds }}<div data-hold="{{ .FilmID }}"><a href="{{ $.BaseUrl }}` }}{{ $film.Href }}{{ `" onclick="` }}{{ $film.Navigate }}{{ `; return false;">{{ .Title }}</a> <span class="chip">{{ .Status }}</span> <small class="text-secondary">store {{ .StoreID }}, {{ .Placed }}</small></div>{{ else }}<p class="text-secondary">No holds.</p>{{ end }}
+    </section>
+  </div>
+  <section class="panel" aria-label="History">
+    <h2 class="h5">History <small class="text-secondary">page <span data-page="{{ .PageNo }}">{{ .PageNo }}</span> of {{ .Pages }}</small></h2>
+    <table class="dvd-table"><thead><tr><th>Film</th><th>Rented</th><th>Days</th><th>Paid</th></tr></thead><tbody>
+      {{- range .History }}
+      <tr data-history="{{ .FilmID }}"><td><a href="{{ $.BaseUrl }}` }}{{ $film.Href }}{{ `" onclick="` }}{{ $film.Navigate }}{{ `; return false;">{{ .Title }}</a></td><td>{{ .Rented }}</td><td>{{ if .Open }}out{{ else }}{{ .Days }}{{ end }}</td><td>{{ .Paid }}</td></tr>
+      {{- end }}
+    </tbody></table>
+    <nav class="d-flex gap-2 mt-2" aria-label="History pages">
+      {{- if gt .PageNo 1 }}{{ with .PrevLink }}<a class="dvd-btn ghost" data-nav="prev" href="{{ $.BaseUrl }}` }}{{ $prev.Href }}{{ `" onclick="` }}{{ $prev.Navigate }}{{ `; return false;">Newer</a>{{ end }}{{ end }}
+      {{- if lt .PageNo .Pages }}{{ with .NextLink }}<a class="dvd-btn ghost" data-nav="next" href="{{ $.BaseUrl }}` }}{{ $next.Href }}{{ `" onclick="` }}{{ $next.Navigate }}{{ `; return false;">Older</a>{{ end }}{{ end }}
+    </nav>
+  </section>
+</main>
+</div>` }}

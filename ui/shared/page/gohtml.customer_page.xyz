@@ -1,0 +1,54 @@
+{{/* @page: CustomerPage */}}
+{{- /* CustomerPage (/dvd/customer/{customer_id}): the 360 view. Context: contract.Page; runtime context: the state
+(CustomerID) and the CustomerPage values. Deactivate and Reactivate write the customer; a refused move shows the
+server's message. */ -}}
+{{- $customers := .Workflow.Transition (print .Name) "Customers" -}}
+{{- $counter := .Workflow.Transition (print .Name) "Counter" -}}
+{{- $off := .Workflow.Transition (print .Name) "Deactivate" -}}
+{{- $on := .Workflow.Transition (print .Name) "Reactivate" -}}
+{{ template "dvd_staff_style" . }}
+{{ `<div class="container-fluid dvd-staff" data-customer="{{ .CustomerID }}" data-active="{{ .Row.Active }}">
+<header class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <a class="btn btn-sm btn-outline-secondary" href="{{ $.BaseUrl }}` }}{{ $customers.Href }}{{ `" onclick="` }}{{ $customers.Navigate }}{{ `; return false;"><i class="bi bi-arrow-left"></i> Customers</a>
+  <h1 class="h3 mb-0">{{ .Who.Name }}</h1>
+  <span class="st st-hold" data-seg="{{ .Seg }}">{{ .Seg }}</span>
+  {{- if .Row.Active }}<span class="st st-shelf">active</span>{{ else }}<span class="st st-over">inactive</span>{{ end }}
+  <span class="ms-auto"></span>
+  {{- range .AtCounter }}<a class="btn btn-sm {{ if .Home }}btn-primary{{ else }}btn-outline-primary{{ end }}" href="{{ $.BaseUrl }}` }}{{ $counter.Href }}{{ `" onclick="` }}{{ $counter.Navigate }}{{ `; return false;"><i class="bi bi-upc-scan"></i> Counter, store {{ .StoreID }}</a>{{ end }}
+  {{- if .Row.Active }}<button type="button" class="btn btn-sm btn-outline-danger" data-move="deactivate" onclick="` }}{{ $off.Navigate }}{{ `; return false;"><i class="bi bi-person-dash"></i> Deactivate</button>
+  {{- else }}<button type="button" class="btn btn-sm btn-outline-success" data-move="reactivate" onclick="` }}{{ $on.Navigate }}{{ `; return false;"><i class="bi bi-person-check"></i> Reactivate</button>{{ end }}
+</header>
+<section class="kpis d-flex flex-wrap gap-2 mb-3" aria-label="Customer figures">
+  <div class="kpi"><div class="v">{{ .Owes }}</div><div class="l">Balance</div></div>
+  <div class="kpi"><div class="v">{{ .Spend }}</div><div class="l">Lifetime spend</div></div>
+  <div class="kpi"><div class="v">{{ .LateFees }}</div><div class="l">Late fees charged</div></div>
+  <div class="kpi"><div class="v">{{ .AdjustedText }}</div><div class="l">Fee adjustments</div></div>
+  <div class="kpi"><div class="v">{{ len .Mine }}</div><div class="l">Rentals</div></div>
+  {{- range .Scores }}<div class="kpi"><div class="v">R{{ .R }} F{{ .F }} M{{ .M }}</div><div class="l">RFM quintiles</div></div>{{ end }}
+</section>
+<div class="row g-3">
+  <section class="col-lg-4" aria-label="Profile">
+    <h2 class="h5">Profile</h2>
+    <dl class="row small mb-0">
+      <dt class="col-4">Email</dt><dd class="col-8">{{ .Row.Email }}</dd>
+      <dt class="col-4">Phone</dt><dd class="col-8">{{ .Who.Phone }}</dd>
+      <dt class="col-4">Address</dt><dd class="col-8">{{ .Place }}<br>{{ .Who.City }}, {{ .Who.Country }}</dd>
+      <dt class="col-4">Home store</dt><dd class="col-8">{{ .Row.StoreID }}</dd>
+      <dt class="col-4">Customer since</dt><dd class="col-8">{{ .Created }}</dd>
+    </dl>
+    <h2 class="h5 mt-3">Favourites</h2>
+    <p class="small mb-1">Genres: {{ range $i, $g := .Genres }}{{ if $i }}, {{ end }}{{ $g.Name }} ({{ $g.N }}){{ else }}none yet{{ end }}</p>
+    <p class="small">Actors: {{ range $i, $a := .Stars }}{{ if $i }}, {{ end }}{{ $a.Name }} ({{ $a.N }}){{ else }}none yet{{ end }}</p>
+    <h2 class="h5">Watchlist</h2>
+    <ul class="small">{{ range .Watching }}<li>{{ .Title }} <span class="text-secondary">{{ .Added }}</span></li>{{ else }}<li class="text-secondary">Empty.</li>{{ end }}</ul>
+    <h2 class="h5">Holds</h2>
+    <ul class="small">{{ range .Holding }}<li>{{ .Title }} <span class="st st-hold">{{ .Status }}</span> store {{ .StoreID }}</li>{{ else }}<li class="text-secondary">None.</li>{{ end }}</ul>
+  </section>
+  <section class="col-lg-8" aria-label="Timeline">
+    <h2 class="h5">Timeline <small class="text-secondary">rentals and payments, newest first</small></h2>
+    <table class="table table-sm collapse-sm"><tbody>
+    {{- range .Timeline }}<tr data-event="{{ .Kind }}"><td data-label="When">{{ .When }}</td><td data-label="What">{{ if eq .Kind "payment" }}<span class="st st-shelf">payment</span>{{ else }}<span class="st st-out">rental</span>{{ end }}</td><td data-label="Detail">{{ .Text }}</td></tr>{{ else }}<tr><td class="text-secondary">Nothing yet.</td></tr>{{ end }}
+    </tbody></table>
+  </section>
+</div>
+</div>` }}

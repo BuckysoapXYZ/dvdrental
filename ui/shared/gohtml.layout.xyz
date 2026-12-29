@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>{{ "{{" }} if eq .Domain "meta" {{ "}}" }}buckysoap.xyz{{ "{{" }} else {{ "}}" }}{{ "{{" }} .Project {{ "}}" }}{{ "{{" }} end {{ "}}" }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="/meta-assets/theme.css" rel="stylesheet">
+  <style>
+    .entity-ref {
+      cursor: pointer;
+      color: inherit;
+    }
+    .entity-ref:hover {
+      text-decoration: underline;
+      color: #0d6efd;
+    }
+    #app-popup a:hover {
+      background-color: #f5f5f5;
+    }
+    body.mode-model #breadcrumb-meta {
+      display: inline;
+    }
+    #breadcrumb-meta {
+      display: none;
+    }
+    .bucky-toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #333;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 8px;
+      z-index: 10001;
+      font-size: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none;
+    }
+    .bucky-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-10px);
+    }
+    /* dvdrental (docs/PROMPT.md, Section 6.9): the admin sidebar shows only on admin pages (the type lists and
+       /dvd/admin, body.admin-mode); the customer app and the staff consoles use the full width. */
+    body.dvd-shell:not(.admin-mode) .meta-layout { grid-template-areas: "header" "main"; grid-template-columns: minmax(0, 1fr); }
+    body.dvd-shell:not(.admin-mode) #sidebar { display: none !important; }
+    body.dvd-shell:not(.admin-mode) #dvdrental-reset-btn, body.dvd-shell:not(.admin-mode) #grace-tmpl { display: none !important; }
+    .dvd-skip { position: absolute; left: .5rem; top: -3rem; z-index: 10000; background: #fff; color: #000; padding: .5rem .75rem; border-radius: .4rem; }
+    .dvd-skip:focus { top: .5rem; }
+    #sidebar .dvd-admin-head { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: #6c757d; }
+  </style>
+</head>
+<body class="mode-admin {{ if and .Workflow .Workflow.Root }}dvd-shell{{ end }}">
+  <a class="dvd-skip" href="#main-content">Skip to content</a>
+  <div class="meta-layout">
+    <header id="header">
+      <div class="d-flex align-items-center">
+          <div class="sync-icon-container" title="Sync All" data-action="sync-all">
+              <svg id="sync-status" class="sync-icon sync-idle" viewBox="0 0 24 24">
+                  <path d="M21 12C21 16.9706 16.9706 21 12 21C9.69494 21 7.59227 20.1334 6 18.7083L3 16M3 12C3 7.02944 7.02944 3 12 3C14.3051 3 16.4077 3.86656 18 5.29167L21 8" />
+                  <path d="M3 21V16H8" />
+                  <path d="M21 3V8H16" />
+              </svg>
+          </div>
+          <span class="navbar-brand mb-0 h1 fs-6 mono d-flex align-items-center">
+              {{ "{{" }} .Header {{ "}}" }}
+          </span>
+      </div>
+
+      <div class="ms-auto d-flex align-items-center mono small">
+        <button id="dvdrental-reset-btn" class="btn btn-sm btn-outline-danger me-3" style="font-size: 10px;" onclick="dvdrentalHardReset()">RESET</button>
+      </div>
+    </header>
+
+    <!-- Sidebar -->
+    <nav id="sidebar" class="d-flex flex-column">
+      <div id="sidebar-content" class="pt-3 mb-auto">
+        {{ "{{" }} .Sidebar {{ "}}" }}
+      </div>
+      <div class="sidebar-footer p-3 border-top bg-light">
+          <a id="sidebar-home-link" href="{{ "{{" }} .BaseUrl {{ "}}" }}/" class="text-decoration-none text-muted small d-flex align-items-center" data-action="navigate-model">
+              <i class="bi bi-cpu me-2"></i>
+              <span>{{ "{{" }} .Project {{ "}}" }} Hub</span>
+          </a>
+      </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main id="main-content">
+      <div id="app" class="container-fluid">
+        {{ "{{" }} .Content {{ "}}" }}
+      </div>
+
+      <footer class="footer px-3 d-flex align-items-center justify-content-end mt-auto">
+      </footer>
+    </main>
+  </div>
+
+  <!-- Mobile Sidebar (Offcanvas) -->
+  <div class="offcanvas offcanvas-start d-md-none" tabindex="-1" id="sidebarMenu">
+    <div class="offcanvas-header border-bottom">
+      <h5 class="offcanvas-title">Menu</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+       {{ "{{" }} .Sidebar {{ "}}" }}
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/{{ "{{" }} .Domain {{ "}}" }}-assets/app.js?v={{ assetVersion }}"></script>
+  <script>
+    const entities = [{{- range .ComplexTypes }}"{{ .Name }}",{{- end }}];
+    const hubEntities = [{{- if .Hub }}{{- range .Hub.ComplexTypes }}"{{ .Name }}",{{- end }}{{- end }}];
+    window.initApp(entities, hubEntities, {{ "{{" }} .IsEdge {{ "}}" }});
+
+    // admin-mode (the sidebar) on /dvd/admin and on the types' own pages, whose first segment is a type route
+    function updateDvdMode() {
+      const path = window.routePath().replace(/\/$/, '') || '/';
+      const typeRoots = [{{- range .ComplexTypes }}'{{ snake .Name }}',{{- end }}];
+      const first = path.split('/').filter(Boolean)[0] || '';
+      document.body.classList.toggle('admin-mode', path === '/dvd/admin' || typeRoots.includes(first));
+    }
+    if (document.body.classList.contains('dvd-shell')) {
+      updateDvdMode();
+      window.addEventListener('popstate', updateDvdMode);
+      window.addEventListener('hashchange', updateDvdMode);
+      const navigate = window.navigateTo;
+      window.navigateTo = function(path) { const r = navigate ? navigate.apply(this, arguments) : undefined; setTimeout(updateDvdMode, 0); return r; };
+    }
+
+    // The breadcrumb's type crumb and its "+" are the current type's List and Create moves, looked up by the
+    // route's first segment: no crumb is a URL written here.
+    const crumbMoves = {
+{{- range .ComplexTypes }}
+      "{{ snake .Name }}": { list: "{{ .Moves.List.Href }}", create: "{{ .Moves.Create.Href }}" },
+{{- end }}
+    };
+
+    updateEntityLabel();
+    window.addEventListener('popstate', updateEntityLabel);
+    window.addEventListener('hashchange', updateEntityLabel);
+
+    function updateEntityLabel() {
+        const path = window.location.pathname;
+        const hash = window.location.hash;
+        const parts = path.split('/').concat(hash.split('/')).filter(p => p && p !== 'fx' && p !== 'meta' && p !== 'admin' && p !== 'core' && p !== 'edge' && p !== 'data' && !p.startsWith('#'));
+
+        const entityContainer = document.getElementById('header-entity-container');
+        const plusContainer = document.getElementById('header-plus-container');
+        const moves = parts.length > 0 ? crumbMoves[parts[0]] : undefined;
+
+        if (!moves) {
+            if (entityContainer) entityContainer.innerHTML = '';
+            if (plusContainer) plusContainer.innerHTML = '';
+        } else {
+            const entity = parts[0];
+            const lowerCamel = entity.split('_').map((word, index) => {
+                if (index === 0) return word.toLowerCase();
+                return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+            }).join('');
+
+            if (entityContainer) entityContainer.innerHTML = ' / <a href="javascript:void(0)" data-action="navigate" data-path="' + moves.list + '" class="text-decoration-none text-dark">' + lowerCamel + '</a>';
+            if (plusContainer) {
+                if (parts.length === 1) {
+                    plusContainer.innerHTML = '<i class="bi bi-plus-lg cursor-pointer ms-1" style="font-size: 0.8rem; color: #111; vertical-align: middle;" data-action="navigate" data-path="' + moves.create + '" title="Create ' + lowerCamel.charAt(0).toUpperCase() + lowerCamel.slice(1) + '"></i>';
+                } else {
+                    plusContainer.innerHTML = '';
+                }
+            }
+        }
+    }
+
+    window.addEventListener('BuckyConflictEvent', function(e) {
+      const entity = e.detail.entity;
+      const entityName = entity.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
+      const toast = document.createElement('div');
+      toast.className = 'bucky-toast';
+      toast.innerText = 'Warning: Your offline edits to ' + entityName + ' were overridden by a newer version from the server.';
+      document.body.appendChild(toast);
+      setTimeout(() => toast.classList.add('show'), 100);
+      setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 5000);
+    });
+
+    function dvdrentalHardReset() {
+      var btn = document.getElementById('dvdrental-reset-btn');
+      if (btn) { btn.disabled = true; btn.textContent = '...'; }
+      var tasks = [];
+      if ('serviceWorker' in navigator) {
+        tasks.push(
+          navigator.serviceWorker.getRegistrations().then(function(regs) {
+            return Promise.all(regs.map(function(r) { return r.unregister(); }));
+          })
+        );
+      }
+      if (window.indexedDB && indexedDB.databases) {
+        tasks.push(
+          indexedDB.databases().then(function(dbs) {
+            return Promise.all(dbs.map(function(db) {
+              return new Promise(function(resolve) {
+                var req = indexedDB.deleteDatabase(db.name);
+                req.onsuccess = req.onerror = req.onblocked = resolve;
+              });
+            }));
+          })
+        );
+      }
+      Promise.all(tasks).then(function() {
+        window.location.reload(true);
+      }).catch(function() {
+        window.location.reload(true);
+      });
+    }
+  </script>
+  {{ "{{" }} if .IsEdge {{ "}}" }}
+  <script src="/{{ "{{" }} .Domain {{ "}}" }}-assets/wasm_exec.js"></script>
+  <script>window.bootEdge("/{{ "{{" }} .Domain {{ "}}" }}-assets/project.wasm").catch(e => console.error("[EDGE] boot failed:", e));</script>
+  {{ "{{" }} end {{ "}}" }}
+
+  <!-- grace template inspector: hover bottom-left to see which template to edit -->
+  <div id="grace-tmpl"
+       style="position:fixed;bottom:8px;left:8px;z-index:9999;opacity:.12;transition:opacity .15s;
+              font:11px/1.6 monospace;background:#111;color:#7f7;padding:4px 10px;border-radius:4px;
+              pointer-events:auto;cursor:default;white-space:nowrap"
+       onmouseenter="this.style.opacity=1" onmouseleave="this.style.opacity=.12">
+    <span id="grace-tmpl-cmd"></span>
+  </div>
+  <script>
+  (function(){
+    var el = document.getElementById('grace-tmpl-cmd');
+    var project = '{{ "{{" }} .Project {{ "}}" }}';
+    function refresh() {
+      var p = window.routePath().split('/').filter(Boolean);
+      var t = !p.length ? 'home'
+            : p.length === 1 ? 'list'
+            : p[1] === 'edit' ? 'edit'
+            : p[1] === 'create' ? 'create'
+            : 'view';
+      el.textContent = './grace prompt ' + project + ' --ui ' + t + ' "..."';
+    }
+    refresh();
+    var _nav = window.navigateTo;
+    window.navigateTo = function(path) { if (_nav) _nav(path); setTimeout(refresh, 50); };
+    window.addEventListener('popstate', refresh);
+    window.addEventListener('hashchange', refresh);
+  })();
+  </script>
+</body>
+</html>

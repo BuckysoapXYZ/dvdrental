@@ -1,0 +1,27 @@
+{{/* @page: ActorPage */}}
+{{- /* ActorPage (/dvd/actor/{actor_id}?customer_id=): the actor_info view (filmography by category), career stats and
+co-stars. Context: contract.Page; runtime context: the state and the ActorPage values. */ -}}
+{{- $actor := .Workflow.Transition (print .Name) "Actor" -}}
+{{ template "dvd_style" . }}
+{{ `<div class="dvd-app" data-actor-page="{{ .ActorID }}">` }}
+{{ template "dvd_tabs" . }}
+{{ `<main id="main">
+  <section class="dvd-hero" style="--h1:{{ .ActorID }};--h2:200" aria-label="{{ .Name }}">
+    <h1>{{ .Name }}</h1>
+    <div class="d-flex gap-2 flex-wrap"><span class="chip" data-films="{{ .FilmCount }}">{{ .FilmCount }} films</span><span class="chip">{{ .RentalCount }} rentals</span><span class="chip">{{ .Revenue }} revenue</span></div>
+  </section>
+  <section class="panel" aria-label="Co-stars">
+    <h2 class="h5">Often with</h2>
+    <div class="chips">{{ range .CoStars }}<a class="chip" href="{{ $.BaseUrl }}` }}{{ $actor.Href }}{{ `" onclick="` }}{{ $actor.Navigate }}{{ `; return false;">{{ .Name }} &middot; {{ .Shared }}</a>{{ end }}</div>
+  </section>
+  {{- range .Filmography }}
+  <section class="shelf" aria-label="{{ .Category }}">
+    <h2>{{ .Category }}</h2>
+    <div class="row-scroll" data-shelf="{{ .Category }}">
+      {{- range .Cards }}` }}{{ template "dvd_card" . }}{{ `{{- end }}
+    </div>
+  </section>
+  {{- end }}
+</main>
+</div>` }}
+{{ template "dvd_keys" . }}
